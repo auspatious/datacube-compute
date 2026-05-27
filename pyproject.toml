@@ -12,14 +12,11 @@ license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = ["numpy", "xarray"]
 
-[dependency-groups]
+[project.optional-dependencies]
 dev = [
     "pytest",
     "pytest-benchmark",
-]
-
-backwards-compatibility = [
-    "hdstats",
+    "geomad",
     "odc-algo",
 ]
 
