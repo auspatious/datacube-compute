@@ -1,4 +1,6 @@
 site_name: datacube-compute
+repo_url: https://github.com/auspatious/datacube-compute
+repo_name: GitHub
 nav:
   - Home: index.md
   - API Reference: api.md
