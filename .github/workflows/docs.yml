@@ -21,7 +21,13 @@ jobs:
           python-version: '3.x'
 
       - name: Install dependencies
-        run: pip install mkdocs-material mkdocs-include-markdown-plugin mkdocstrings-python
+        run: pip install zensical mkdocstrings-python
 
-      - name: Deploy
-        run: mkdocs gh-deploy --force # Force needed to overwrite existing docs
+      - name: Build docs
+        run: zensical build
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
