@@ -18,6 +18,9 @@ dev = [
     "odc-algo",
     "pytest",
     "pytest-benchmark",
+    "mkdocstrings-python",
+    "mkdocs-include-markdown-plugin",
+    "mkdocs-material",
 ]
 
 [tool.maturin]
