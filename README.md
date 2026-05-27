@@ -20,7 +20,13 @@ Then clone the repo and use pip to install the package:
 
 ## Tests
 
-To run the tests install `pytest-benchmark` and to do performance comparisons, install `hdstats`.
+To run the tests (including performance benchmarking):
+
+```bash
+pip install --group dev .
+pytest
+```
+
 
 
 ## Versioning

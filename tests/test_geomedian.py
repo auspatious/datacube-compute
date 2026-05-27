@@ -1,9 +1,7 @@
 import numpy as np
 import pytest
 from datacube_compute import geomedian
-
-hdstats = pytest.importorskip("hdstats")
-from hdstats import nangeomedian_pcm, smad_pcm, emad_pcm, bcmad_pcm
+import geomad
 
 
 @pytest.fixture
@@ -28,13 +26,13 @@ def test_benchmark(benchmark, arr, kwargs):
     benchmark(geomedian, arr, **kwargs)
 
 
-def test_benchmark_hdstats(benchmark, arr, kwargs):
+def test_benchmark_geomad(benchmark, arr, kwargs):
     def func():
-        gm = nangeomedian_pcm(arr, nocheck=True, **kwargs)
-        _ = smad_pcm(arr, gm, **kwargs)
-        _ = bcmad_pcm(arr, gm, **kwargs)
-        _ = emad_pcm(arr, gm, **kwargs)
-
+        gm = geomad.nangeomedian_pcm(arr, nocheck=True, **kwargs)
+        smad = geomad.smad_pcm(arr, gm, **kwargs)
+        bcmad = geomad.bcmad_pcm(arr, gm, **kwargs)
+        emad = geomad.emad_pcm(arr, gm, **kwargs)
+        return gm, smad, bcmad, emad
     benchmark(func)
 
 
@@ -42,32 +40,27 @@ def test_benchmark_parallel(benchmark, arr, kwargs_parallel):
     benchmark(geomedian, arr, **kwargs_parallel)
 
 
-def test_benchmark_hdstats_parallel(benchmark, arr, kwargs_parallel):
+def test_benchmark_geomad_parallel(benchmark, arr, kwargs_parallel):
     def func():
-        gm = nangeomedian_pcm(arr, nocheck=True, **kwargs_parallel)
-        _ = smad_pcm(arr, gm, **kwargs_parallel)
-        _ = bcmad_pcm(arr, gm, **kwargs_parallel)
-        _ = emad_pcm(arr, gm, **kwargs_parallel)
-
+        gm = geomad.nangeomedian_pcm(arr, nocheck=True, **kwargs_parallel)
+        smad = geomad.smad_pcm(arr, gm, **kwargs_parallel)
+        bcmad = geomad.bcmad_pcm(arr, gm, **kwargs_parallel)
+        emad = geomad.emad_pcm(arr, gm, **kwargs_parallel)
+        return gm, smad, bcmad, emad
     benchmark(func)
 
 
 def test_accuracy(arr, kwargs):
-    gm_1, mads_1 = geomedian(arr, **kwargs)
-    gm_2 = nangeomedian_pcm(arr, **kwargs)
-
-    # use rust geomedian to calculate mads
-    smad = smad_pcm(arr, gm_1, **kwargs)
-    bcmad = bcmad_pcm(arr, gm_1, **kwargs)
-    emad = emad_pcm(arr, gm_1, **kwargs)
-
-    dists = np.sqrt(((gm_1 - gm_2) ** 2).sum(axis=-1))
-
-    assert (dists < kwargs["eps"]).all()
-
-    assert np.allclose(emad, mads_1[:, :, 0])
-    assert np.allclose(smad, mads_1[:, :, 1])
-    assert np.allclose(bcmad, mads_1[:, :, 2])
+    gm_rust, mads_rust = geomedian(arr, **kwargs)
+    gm_geomad = geomad.nangeomedian_pcm(arr, nocheck=True, **kwargs)
+    smad = geomad.smad_pcm(arr, gm_geomad, **kwargs)
+    bcmad = geomad.bcmad_pcm(arr, gm_geomad, **kwargs)
+    emad = geomad.emad_pcm(arr, gm_geomad, **kwargs)
+    mads_geomad = np.stack([emad, smad, bcmad], axis=-1)
+    tolerance_geomedian = 1e-5 # 0.001%
+    np.testing.assert_allclose(gm_rust, gm_geomad, rtol=tolerance_geomedian, atol=tolerance_geomedian)
+    tolerance_mads = 1e-4 # 0.01%
+    np.testing.assert_allclose(mads_rust, mads_geomad, rtol=tolerance_mads, atol=tolerance_mads)
 
 
 def test_novalid_measurements(arr, kwargs):

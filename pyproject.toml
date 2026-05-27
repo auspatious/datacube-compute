@@ -14,13 +14,10 @@ dependencies = ["numpy", "xarray"]
 
 [dependency-groups]
 dev = [
+    "geomad",
+    "odc-algo",
     "pytest",
     "pytest-benchmark",
-]
-
-backwards-compatibility = [
-    "hdstats",
-    "odc-algo",
 ]
 
 [tool.maturin]
