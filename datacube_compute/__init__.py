@@ -154,7 +154,7 @@ def geomedian_block_processor(
     num_threads=1,
     dim="time",
     is_float=True,
-):
+) -> xr.Dataset:
     """
     Process a chunk of an xarray Dataset to compute the geomedian and MADS statistics.
 
