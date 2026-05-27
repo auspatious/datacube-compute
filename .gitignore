@@ -13,3 +13,6 @@ dist
 .venv
 
 datacube_compute/_version.py
+
+# Zensical build artifacts
+/site

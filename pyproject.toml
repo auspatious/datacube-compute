@@ -19,8 +19,7 @@ dev = [
     "pytest",
     "pytest-benchmark",
     "mkdocstrings-python",
-    "mkdocs-include-markdown-plugin",
-    "mkdocs-material",
+    "zensical"
 ]
 
 [tool.maturin]
