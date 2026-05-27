@@ -12,12 +12,12 @@ license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = ["numpy", "xarray"]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
-    "pytest",
-    "pytest-benchmark",
     "geomad",
     "odc-algo",
+    "pytest",
+    "pytest-benchmark",
 ]
 
 [tool.maturin]

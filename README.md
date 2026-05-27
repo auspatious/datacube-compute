@@ -23,7 +23,7 @@ Then clone the repo and use pip to install the package:
 To run the tests (including performance benchmarking):
 
 ```bash
-pip install '.[dev]'
+pip install --group dev .
 pytest
 ```
 
