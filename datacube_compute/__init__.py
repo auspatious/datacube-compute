@@ -233,27 +233,11 @@ def geomedian_with_mads(
     :param src: xr.Dataset or a single array in YXBT order, bands can be either
                 float or integer with `nodata` values to indicate gaps in data.
 
-    :param compute_mads: Whether to compute smad,emad,bcmad statistics
+    :param scale: Only used when input contains integer values, actual
+                  Geomedian will run on scaled values ``scale*X+offset``. Only affects internal
+                  computation, final result is scaled back to the original value range.
 
-    :param compute_count: Whether to compute count statistic (number of
-                          contributing observations per output pixels)
-
-    :param out_chunks: Advanced option, allows to rechunk output internally,
-                       order is ``(ny, nx, nband)``
-
-    :param reshape_strategy: One of ``mem`` (default) or ``yxbt``. This is only
-    applicable when supplying Dataset object. It controls how Dataset is
-    reshaped into DataArray in the format expected by Geomedian code. If you
-    have enough RAM and use single-worker Dask cluster, then use ``mem``, it
-    should be the most efficient. If there is not enough RAM to load entire
-    input you can try ``yxbt`` mode, but you might still run out of RAM anyway.
-    If using multi-worker Dask cluster you have to use ``yxbt`` strategy.
-
-    :param scale, offset: Only used when input contains integer values, actual
-                          Geomedian will run on scaled values
-                          ``scale*X+offset``. Only affects internal
-                          computation, final result is scaled back to the
-                          original value range.
+    :param offset: See scale param above.
 
     :param eps: Termination criteria passed on to geomedian algorithm
 
@@ -266,9 +250,9 @@ def geomedian_with_mads(
     :param work_chunks: Default is ``(100, 100)``, only applicable when input
                         is Dataset.
 
-    :param is_float: If True, input is assumed to be float32, if False, input
+    :param is_float: If True, input is assumed to be float32, if False, input is integer.
 
-    :param nodata: Nodata value to use, if not provided it will be taken from
+    :param nodata: Nodata value to use, if not provided it will be taken from input attributes.
     """
     ny, nx = work_chunks
 
