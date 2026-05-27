@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - '**'        # test on my branch
 
 permissions:
   contents: write
