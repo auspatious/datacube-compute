@@ -7,15 +7,15 @@ A library with fast implementations of algorithms for processing satellite image
 First install rust if not already installed:
 
 ``` bash
-    curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain stable -y
-    export PATH="$HOME/.cargo/bin:$PATH"
+curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain stable -y
+export PATH="$HOME/.cargo/bin:$PATH"
 ```
 
 Then clone the repo and use pip to install the package:
 
 ``` bash
-    git clone https://github.com/auspatious/datacube-compute.git
-    pip install datacube-compute
+git clone https://github.com/auspatious/datacube-compute.git
+pip install datacube-compute
 ```
 
 ## Tests
@@ -45,4 +45,4 @@ Some references for the algorithms include:
 
 Hosted at: [https://auspatious.github.io/datacube-compute/](https://auspatious.github.io/datacube-compute/)
 
-To run locally: `mkdocs serve`
+To run locally: `zensical serve`
