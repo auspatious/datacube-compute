@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from typing import Optional, Tuple, Union
+from typing import Optional, Union, Tuple
 
 import numpy as np
 import xarray as xr
@@ -24,7 +24,28 @@ from .backend import (
 )
 
 
-def geomedian(in_array, **kwargs):
+
+def geomedian(in_array, **kwargs) -> np.ndarray:
+    """
+    Compute the geomedian of a 4D array (y, x, band, time).
+
+    Args:
+        in_array (np.ndarray): Input array with shape (y, x, band, time).
+        **kwargs: Additional keyword arguments for geomedian computation.
+            - num_threads (int, optional): Number of threads to use. Default is 1.
+            - eps (float, optional): Convergence threshold. Default is 1e-6.
+            - maxiters (int, optional): Maximum number of iterations. Default is 1000.
+            - scale (float, optional): Scaling factor for integer arrays. Default is 1.0.
+            - offset (float, optional): Offset for integer arrays. Default is 0.0.
+            - nodata (int or float, optional): Nodata value for the array. Default depends on dtype.
+
+    Returns:
+        np.ndarray: Geomedian array with shape (y, x, band).
+
+    Raises:
+        ValueError: If input array does not have 4 dimensions.
+        TypeError: If input dtype is not supported.
+    """
     kwargs.setdefault("num_threads", 1)
     kwargs.setdefault("eps", 1e-6)
     kwargs.setdefault("maxiters", 1000)
@@ -80,24 +101,17 @@ def geomedian(in_array, **kwargs):
         )
 
 
-def percentile(in_array, percentiles, nodata=None):
+def percentile(in_array, percentiles, nodata=None) -> np.ndarray:
     """
     Calculates the percentiles of the input data along the first axis.
 
-    It accepts an array with shape (t, *other dims) and returns an array with shape
-    (len(percentiles), *other dims) where the first index of the output array correspond
-    to the percentiles.
-    e.g. `out[i, :]` corresponds to the ith percentile
+    Args:
+        in_array (np.ndarray): Input array with shape (t, *other dims).
+        percentiles (sequence of float or float): Sequence of percentiles or a single percentile in the [0.0, 1.0] range.
+        nodata (same dtype as in_array, optional): The nodata value. Must be provided for integer datatypes. For float types, this value is ignored and nodata is assumed to be NaN.
 
-    :param in_array: a numpy array
-
-    :param percentiles: A sequence of percentiles or singular percentile in the
-    [0.0, 1.0] range
-
-    :param nodata: The `nodata` value - this must have the same type as in_array.dtype
-        and must be provided for integer datatypes. For float types this value is
-        ignored and nodata is assumed to be NaN.
-
+    Returns:
+        np.ndarray: Array with shape (len(percentiles), *other dims), where the first index corresponds to the percentiles.
     """
 
     if isinstance(percentiles, Iterable):
@@ -140,7 +154,27 @@ def geomedian_block_processor(
     num_threads=1,
     dim="time",
     is_float=True,
-):
+) -> xr.Dataset:
+    """
+    Process a chunk of an xarray Dataset to compute the geomedian and MADS statistics.
+
+    Args:
+        input (xr.Dataset): Input dataset chunk.
+        nodata (int or float, optional): Nodata value. If None, will be inferred from input attributes.
+        scale (float, optional): Scaling factor for integer arrays. Default is 1.
+        offset (float, optional): Offset for integer arrays. Default is 0.
+        eps (float, optional): Convergence threshold. Default is 1e-6.
+        maxiters (int, optional): Maximum number of iterations. Default is 1000.
+        num_threads (int, optional): Number of threads to use. Default is 1.
+        dim (str, optional): Name of the time/spec dimension. Default is "time".
+        is_float (bool, optional): If True, input is assumed to be float32, else integer. Default is True.
+
+    Returns:
+        xr.Dataset: Dataset containing geomedian, emad, smad, bcmad, and count arrays.
+
+    Raises:
+        ValueError: If multiple nodata values are found in input data variables.
+    """
     array = input.to_array(dim="band").transpose("y", "x", "band", dim)
 
     if nodata is None:
@@ -230,45 +264,19 @@ def geomedian_with_mads(
     """
     Compute Geomedian on Dask backed Dataset.
 
-    :param src: xr.Dataset or a single array in YXBT order, bands can be either
-                float or integer with `nodata` values to indicate gaps in data.
+    Args:
+        src (xr.Dataset or xr.DataArray): Input data, bands can be either float or integer with nodata values to indicate gaps in data.
+        scale (float, optional): Only used when input contains integer values. Geomedian will run on scaled values `scale*X+offset`. Only affects internal computation, final result is scaled back to the original value range. Default is 1.0.
+        offset (float, optional): See scale param above. Default is 0.0.
+        eps (float, optional): Termination criteria passed on to geomedian algorithm. Default is None.
+        maxiters (int, optional): Maximum number of iterations done per output pixel. Default is 1000.
+        num_threads (int, optional): Configure internal concurrency of the Geomedian computation. Default is 1.
+        work_chunks (tuple of int, optional): Default is (100, 100), only applicable when input is Dataset.
+        is_float (bool, optional): If True, input is assumed to be float32, if False, input is integer. Default is True.
+        nodata (int or float, optional): Nodata value to use, if not provided it will be taken from input attributes.
 
-    :param compute_mads: Whether to compute smad,emad,bcmad statistics
-
-    :param compute_count: Whether to compute count statistic (number of
-                          contributing observations per output pixels)
-
-    :param out_chunks: Advanced option, allows to rechunk output internally,
-                       order is ``(ny, nx, nband)``
-
-    :param reshape_strategy: One of ``mem`` (default) or ``yxbt``. This is only
-    applicable when supplying Dataset object. It controls how Dataset is
-    reshaped into DataArray in the format expected by Geomedian code. If you
-    have enough RAM and use single-worker Dask cluster, then use ``mem``, it
-    should be the most efficient. If there is not enough RAM to load entire
-    input you can try ``yxbt`` mode, but you might still run out of RAM anyway.
-    If using multi-worker Dask cluster you have to use ``yxbt`` strategy.
-
-    :param scale, offset: Only used when input contains integer values, actual
-                          Geomedian will run on scaled values
-                          ``scale*X+offset``. Only affects internal
-                          computation, final result is scaled back to the
-                          original value range.
-
-    :param eps: Termination criteria passed on to geomedian algorithm
-
-    :param maxiters: Maximum number of iterations done per output pixel
-
-    :param num_threads: Configure internal concurrency of the Geomedian
-                        computation. Default is 1 as we assume that Dask will
-                        run a bunch of those concurrently.
-
-    :param work_chunks: Default is ``(100, 100)``, only applicable when input
-                        is Dataset.
-
-    :param is_float: If True, input is assumed to be float32, if False, input
-
-    :param nodata: Nodata value to use, if not provided it will be taken from
+    Returns:
+        xr.Dataset: Geomedian and associated statistics as a Dataset.
     """
     ny, nx = work_chunks
 

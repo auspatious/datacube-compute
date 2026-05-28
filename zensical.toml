@@ -1,0 +1,31 @@
+[project]
+site_name = "datacube-compute"
+repo_url = "https://github.com/auspatious/datacube-compute"
+repo_name = "GitHub"
+
+nav = [
+  {"Home" = "index.md"},
+  {"API Reference" = "api.md"}
+]
+
+[project.theme]
+variant = "modern"
+features = ["content.code.copy"]
+
+[project.plugins.search]
+[project.plugins.include_markdown]
+
+[project.markdown_extensions.pymdownx.highlight]
+anchor_linenums = true
+line_spans = "__span"
+pygments_lang_class = true
+
+[project.markdown_extensions.pymdownx.inlinehilite]
+
+[project.markdown_extensions.pymdownx.snippets]
+
+[project.markdown_extensions.pymdownx.superfences]
+
+[project.plugins.mkdocstrings]
+[project.plugins.mkdocstrings.handlers.python.options]
+show_source = true

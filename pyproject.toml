@@ -18,6 +18,8 @@ dev = [
     "odc-algo",
     "pytest",
     "pytest-benchmark",
+    "mkdocstrings-python",
+    "zensical"
 ]
 
 [tool.maturin]
