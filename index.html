@@ -458,18 +458,18 @@
 <p>A library with fast implementations of algorithms for processing satellite images.</p>
 <h2 id="install">Install</h2>
 <p>First install rust if not already installed:</p>
-<p><code>bash
-    curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain stable -y
-    export PATH="$HOME/.cargo/bin:$PATH"</code></p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>curl<span class="w"> </span>https://sh.rustup.rs<span class="w"> </span>-sSf<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--default-toolchain<span class="w"> </span>stable<span class="w"> </span>-y
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PATH</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$HOME</span><span class="s2">/.cargo/bin:</span><span class="nv">$PATH</span><span class="s2">&quot;</span>
+</span></code></pre></div>
 <p>Then clone the repo and use pip to install the package:</p>
-<p><code>bash
-    git clone https://github.com/auspatious/datacube-compute.git
-    pip install datacube-compute</code></p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/auspatious/datacube-compute.git
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pip<span class="w"> </span>install<span class="w"> </span>datacube-compute
+</span></code></pre></div>
 <h2 id="tests">Tests</h2>
 <p>To run the tests (including performance benchmarking):</p>
-<p><code>bash
-pip install --group dev .
-pytest</code></p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>.
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>pytest
+</span></code></pre></div>
 <h2 id="versioning">Versioning</h2>
 <p>To release a new version, update the <a href="https://github.com/auspatious/datacube-compute/blob/main/Cargo.toml">Cargo.toml</a> file, and then create a release
 on GitHub with the same version number.</p>
@@ -481,7 +481,7 @@ on GitHub with the same version number.</p>
 </ul>
 <h2 id="documentation">Documentation</h2>
 <p>Hosted at: <a href="https://auspatious.github.io/datacube-compute/">https://auspatious.github.io/datacube-compute/</a></p>
-<p>To run locally: <code>mkdocs serve</code></p>
+<p>To run locally: <code>zensical serve</code></p>
 
 
 
