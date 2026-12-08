@@ -89,3 +89,22 @@ def test_offset(arr, kwargs):
 
     assert (np.abs(gm_1 - gm_2) <= 0.5).all()
     assert (mads_1 == mads_2).all()
+
+
+# See test_single_observation in test_geomedian.py for explanation
+def test_single_observation(arr, kwargs):
+    obs = np.arange(100, 100 + arr.shape[2], dtype=arr.dtype)
+    arr_single = arr.copy()
+    arr_single[1, 2, :, :] = kwargs["nodata"]
+    arr_single[1, 2, :, 7] = obs
+
+    gm_1, mads_1 = geomedian(arr, **kwargs)
+    gm_2, mads_2 = geomedian(arr_single, **kwargs)
+
+    assert (gm_2[1, 2, :] == obs).all()
+    assert np.isnan(mads_2[1, 2, :]).all()
+
+    gm_2[1, 2, :] = gm_1[1, 2, :]
+    mads_2[1, 2, :] = mads_1[1, 2, :]
+    assert (gm_1 == gm_2).all()
+    np.testing.assert_array_equal(mads_1, mads_2)

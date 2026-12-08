@@ -83,6 +83,12 @@ fn geomedian_column<'a>(
             }
         }
 
+        // Set MADs to NaN for a single observation because the stability is unknown
+        if data.shape()[0] == 1 {
+            mads_array.fill(f32::NAN);
+            continue;
+        }
+
         // make immutable view of `gm` (implements `Copy` trait)
         let gm = gm.view();
         let data = data.view();
@@ -202,6 +208,12 @@ fn geomedian_column_int<'a, T: NumericTools + std::cmp::PartialEq + Clone + Copy
             }
         }
 
+        // Set MADs to NaN for a single observation because the stability is unknown
+        if data.shape()[0] == 1 {
+            mads_array.fill(f32::NAN);
+            continue;
+        }
+
         // make immutable view of `gm` (implementds `Copy` trait)
         let gm_f32 = gm_f32.view();
         let data = data.view();
@@ -276,6 +288,11 @@ fn geomedian_pixel(
             for band in 0..bands {
                 temp_median[band] += data[[t, band]] * inv_dist;
             }
+        }
+
+        // all observations coincide with gm (e.g. a single observation): gm is already the answer
+        if inv_dist_sum == 0.0 {
+            break;
         }
 
         // check improvement between iterations
