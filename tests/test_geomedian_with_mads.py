@@ -1,0 +1,32 @@
+import numpy as np
+import pytest
+import xarray as xr
+
+from datacube_compute import geomedian_with_mads
+
+
+def make_ds(dtype):
+    data = np.random.random((3, 4, 4)).astype(dtype)
+    coords = {"time": range(3), "y": range(4), "x": range(4)}
+    return xr.Dataset(
+        {b: (("time", "y", "x"), data) for b in ("red", "green")}, coords=coords
+    )
+
+
+def test_float32():
+    out = geomedian_with_mads(make_ds(np.float32)).compute()
+    assert out["red"].dtype == np.float32
+    assert (out["count"] == 3).all()
+
+
+@pytest.mark.parametrize("dtype", [np.float64, np.int32])
+def test_unsupported_dtype_raises(dtype):
+    with pytest.raises(TypeError):
+        geomedian_with_mads(make_ds(dtype))
+
+
+def test_mixed_dtypes_raise():
+    ds = make_ds(np.float32)
+    ds["green"] = ds["green"].astype(np.int16)
+    with pytest.raises(TypeError):
+        geomedian_with_mads(ds)

@@ -250,7 +250,7 @@ def geomedian_with_mads(
     maxiters: int = 1000,
     num_threads: int = 1,
     work_chunks: Tuple[int, int] = (100, 100),
-    is_float: bool = True,
+    is_float: Optional[bool] = None,
     nodata: Optional[Union[int, float]] = None,
 ) -> xr.Dataset:
     """
@@ -264,7 +264,7 @@ def geomedian_with_mads(
         maxiters (int, optional): Maximum number of iterations done per output pixel. Default is 1000.
         num_threads (int, optional): Configure internal concurrency of the Geomedian computation. Default is 1.
         work_chunks (tuple of int, optional): Chunk size in (y, x). Default is (100, 100).
-        is_float (bool, optional): If True, input is assumed to be float32, if False, input is integer. Default is True.
+        is_float (bool, optional): If True, input is treated as float, if False, as integer. Only affects the default eps. Default is None, which detects it from the dtype.
         nodata (int or float, optional): Nodata value to use, if not provided it will be taken from input attributes.
 
     Returns:
@@ -281,8 +281,13 @@ def geomedian_with_mads(
 
     chunked = src.chunk({"y": ny, "x": nx, dim: -1})
 
-    # Check the dtype of the first data variable
-    is_float = next(iter(src.dtypes.values())) == "f"
+    dtypes = set(src.dtypes.values())
+    if len(dtypes) != 1 or not dtypes <= {np.dtype(t) for t in ("float32", "int16", "uint16")}:
+        raise TypeError(
+            f"src: expected all data variables to share one dtype of float32, int16 or uint16, found {dtypes}."
+        )
+    if is_float is None:
+        is_float = dtypes.pop() == np.float32
 
     if eps is None:
         # Is it sensible having a float for an int array?
