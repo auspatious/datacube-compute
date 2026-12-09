@@ -15,7 +15,8 @@ Then clone the repo and use pip to install the package:
 
 ``` bash
 git clone https://github.com/auspatious/datacube-compute.git
-pip install datacube-compute
+cd datacube-compute
+pip install .
 ```
 
 ## Tests
