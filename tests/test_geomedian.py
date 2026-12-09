@@ -1,7 +1,13 @@
 import numpy as np
 import pytest
 from datacube_compute import geomedian
-import geomad
+
+try:
+    import geomad
+except ImportError:  # reference implementation, only needed for comparisons
+    geomad = None
+
+needs_geomad = pytest.mark.skipif(geomad is None, reason="geomad not installed")
 
 
 @pytest.fixture
@@ -26,6 +32,7 @@ def test_benchmark(benchmark, arr, kwargs):
     benchmark(geomedian, arr, **kwargs)
 
 
+@needs_geomad
 def test_benchmark_geomad(benchmark, arr, kwargs):
     def func():
         gm = geomad.nangeomedian_pcm(arr, nocheck=True, **kwargs)
@@ -40,6 +47,7 @@ def test_benchmark_parallel(benchmark, arr, kwargs_parallel):
     benchmark(geomedian, arr, **kwargs_parallel)
 
 
+@needs_geomad
 def test_benchmark_geomad_parallel(benchmark, arr, kwargs_parallel):
     def func():
         gm = geomad.nangeomedian_pcm(arr, nocheck=True, **kwargs_parallel)
@@ -50,6 +58,7 @@ def test_benchmark_geomad_parallel(benchmark, arr, kwargs_parallel):
     benchmark(func)
 
 
+@needs_geomad
 def test_accuracy(arr, kwargs):
     gm_rust, mads_rust = geomedian(arr, **kwargs)
     gm_geomad = geomad.nangeomedian_pcm(arr, nocheck=True, **kwargs)
@@ -97,3 +106,23 @@ def test_transform(arr, kwargs):
     gm_2 = inv_scale * (gm_2 - args_1["offset"])
 
     assert (gm_1 == gm_2).all()
+
+
+def test_unknown_kwarg_raises(arr):
+    with pytest.raises(TypeError):
+        geomedian(arr[:1, :1], max_iters=1)
+
+
+def test_float_nodata(arr, kwargs):
+    arr_nodata = np.where(np.isnan(arr), np.float32(-999), arr)
+    arr_nodata[1, 2] = -999
+
+    gm_1, mads_1 = geomedian(arr, **kwargs)
+    gm_2, mads_2 = geomedian(arr_nodata, nodata=-999, **kwargs)
+
+    assert (gm_2[1, 2] == -999).all()
+    assert np.isnan(mads_2[1, 2]).all()
+    gm_1[1, 2] = gm_2[1, 2]
+    mads_1[1, 2] = mads_2[1, 2]
+    np.testing.assert_array_equal(gm_1, gm_2)
+    np.testing.assert_array_equal(mads_1, mads_2)

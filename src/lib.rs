@@ -24,117 +24,74 @@ fn _geomedian<'py>(
     (gm.to_pyarray(py), mads.to_pyarray(py))
 }
 
-#[pyfunction]
-fn _geomedian_int16<'py>(
-    py: Python<'py>,
-    in_array: PyReadonlyArray4<'py, i16>,
-    maxiters: usize,
-    eps: f32,
-    num_threads: usize,
-    nodata: i16,
-    scale: f32,
-    offset: f32,
-) -> (Bound<'py, PyArray3<i16>>, Bound<'py, PyArray3<f32>>) {
-    let in_array = in_array.as_array();
-    let (gm, mads) = py.detach(|| {
-        geomedian::geomedian_int(in_array, maxiters, eps, num_threads, nodata, scale, offset)
-    });
-    (gm.to_pyarray(py), mads.to_pyarray(py))
+macro_rules! geomedian_int {
+    ($name:ident, $t:ty) => {
+        #[pyfunction]
+        fn $name<'py>(
+            py: Python<'py>,
+            in_array: PyReadonlyArray4<'py, $t>,
+            maxiters: usize,
+            eps: f32,
+            num_threads: usize,
+            nodata: $t,
+            scale: f32,
+            offset: f32,
+        ) -> (Bound<'py, PyArray3<$t>>, Bound<'py, PyArray3<f32>>) {
+            let in_array = in_array.as_array();
+            let (gm, mads) = py.detach(|| {
+                geomedian::geomedian_int(
+                    in_array, maxiters, eps, num_threads, nodata, scale, offset,
+                )
+            });
+            (gm.to_pyarray(py), mads.to_pyarray(py))
+        }
+    };
 }
 
-#[pyfunction]
-fn _geomedian_uint16<'py>(
-    py: Python<'py>,
-    in_array: PyReadonlyArray4<'py, u16>,
-    maxiters: usize,
-    eps: f32,
-    num_threads: usize,
-    nodata: u16,
-    scale: f32,
-    offset: f32,
-) -> (Bound<'py, PyArray3<u16>>, Bound<'py, PyArray3<f32>>) {
-    let in_array = in_array.as_array();
-    let (gm, mads) = py.detach(|| {
-        geomedian::geomedian_int(in_array, maxiters, eps, num_threads, nodata, scale, offset)
-    });
-    (gm.to_pyarray(py), mads.to_pyarray(py))
+geomedian_int!(_geomedian_int16, i16);
+geomedian_int!(_geomedian_uint16, u16);
+
+macro_rules! percentile_int {
+    ($name:ident, $t:ty) => {
+        #[pyfunction]
+        fn $name<'py>(
+            py: Python<'py>,
+            in_array: PyReadonlyArray2<'py, $t>,
+            percentiles: PyReadonlyArray1<'py, f64>,
+            nodata: $t,
+        ) -> Bound<'py, PyArray2<$t>> {
+            let in_array = in_array.as_array();
+            let percentiles = percentiles.as_array();
+            let out = py.detach(|| percentile::percentile(in_array, percentiles, nodata));
+            out.to_pyarray(py)
+        }
+    };
 }
 
-#[pyfunction]
-fn _percentile_uint16<'py>(
-    py: Python<'py>,
-    in_array: PyReadonlyArray2<'py, u16>,
-    percentiles: PyReadonlyArray1<'py, f64>,
-    nodata: u16,
-) -> Bound<'py, PyArray2<u16>> {
-    let in_array = in_array.as_array();
-    let percentiles = percentiles.as_array();
-    let out = py.detach(|| percentile::percentile(in_array, percentiles, nodata));
-    out.to_pyarray(py)
+percentile_int!(_percentile_uint16, u16);
+percentile_int!(_percentile_int16, i16);
+percentile_int!(_percentile_uint8, u8);
+percentile_int!(_percentile_int8, i8);
+
+// floats always use NaN as nodata
+macro_rules! percentile_float {
+    ($name:ident, $t:ty) => {
+        #[pyfunction]
+        fn $name<'py>(
+            py: Python<'py>,
+            in_array: PyReadonlyArray2<'py, $t>,
+            percentiles: PyReadonlyArray1<'py, f64>,
+        ) -> Bound<'py, PyArray2<$t>> {
+            let in_array = in_array.as_array();
+            let percentiles = percentiles.as_array();
+            let out = py.detach(|| percentile::percentile(in_array, percentiles, <$t>::NAN));
+            out.to_pyarray(py)
+        }
+    };
 }
 
-#[pyfunction]
-fn _percentile_int16<'py>(
-    py: Python<'py>,
-    in_array: PyReadonlyArray2<'py, i16>,
-    percentiles: PyReadonlyArray1<'py, f64>,
-    nodata: i16,
-) -> Bound<'py, PyArray2<i16>> {
-    let in_array = in_array.as_array();
-    let percentiles = percentiles.as_array();
-    let out = py.detach(|| percentile::percentile(in_array, percentiles, nodata));
-    out.to_pyarray(py)
-}
-
-#[pyfunction]
-fn _percentile_uint8<'py>(
-    py: Python<'py>,
-    in_array: PyReadonlyArray2<'py, u8>,
-    percentiles: PyReadonlyArray1<'py, f64>,
-    nodata: u8,
-) -> Bound<'py, PyArray2<u8>> {
-    let in_array = in_array.as_array();
-    let percentiles = percentiles.as_array();
-    let out = py.detach(|| percentile::percentile(in_array, percentiles, nodata));
-    out.to_pyarray(py)
-}
-
-#[pyfunction]
-fn _percentile_int8<'py>(
-    py: Python<'py>,
-    in_array: PyReadonlyArray2<'py, i8>,
-    percentiles: PyReadonlyArray1<'py, f64>,
-    nodata: i8,
-) -> Bound<'py, PyArray2<i8>> {
-    let in_array = in_array.as_array();
-    let percentiles = percentiles.as_array();
-    let out = py.detach(|| percentile::percentile(in_array, percentiles, nodata));
-    out.to_pyarray(py)
-}
-
-#[pyfunction]
-fn _percentile_f32<'py>(
-    py: Python<'py>,
-    in_array: PyReadonlyArray2<'py, f32>,
-    percentiles: PyReadonlyArray1<'py, f64>,
-) -> Bound<'py, PyArray2<f32>> {
-    let in_array = in_array.as_array();
-    let percentiles = percentiles.as_array();
-    let out = py.detach(|| percentile::percentile(in_array, percentiles, f32::NAN));
-    out.to_pyarray(py)
-}
-
-#[pyfunction]
-fn _percentile_f64<'py>(
-    py: Python<'py>,
-    in_array: PyReadonlyArray2<'py, f64>,
-    percentiles: PyReadonlyArray1<'py, f64>,
-) -> Bound<'py, PyArray2<f64>> {
-    let in_array = in_array.as_array();
-    let percentiles = percentiles.as_array();
-    let out = py.detach(|| percentile::percentile(in_array, percentiles, f64::NAN));
-    out.to_pyarray(py)
-}
+percentile_float!(_percentile_f32, f32);
+percentile_float!(_percentile_f64, f64);
 
 #[pymodule]
 fn backend(m: &Bound<'_, PyModule>) -> PyResult<()> {

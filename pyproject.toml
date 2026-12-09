@@ -10,7 +10,7 @@ authors = [{ name = "Open Data Cube" }]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
-dependencies = ["numpy", "xarray"]
+dependencies = ["numpy", "xarray>=2023.12"]
 
 [dependency-groups]
 dev = [
