@@ -243,7 +243,7 @@ def geomedian_block_processor(
 
 
 def geomedian_with_mads(
-    src: Union[xr.Dataset, xr.DataArray],
+    src: xr.Dataset,
     scale: float = 1.0,
     offset: float = 0.0,
     eps: Optional[float] = None,
@@ -257,13 +257,13 @@ def geomedian_with_mads(
     Compute Geomedian on Dask backed Dataset.
 
     Args:
-        src (xr.Dataset or xr.DataArray): Input data, bands can be either float or integer with nodata values to indicate gaps in data.
+        src (xr.Dataset): Input data, bands can be either float or integer with nodata values to indicate gaps in data.
         scale (float, optional): Only used when input contains integer values. Geomedian will run on scaled values `scale*X+offset`. Only affects internal computation, final result is scaled back to the original value range. Default is 1.0.
         offset (float, optional): See scale param above. Default is 0.0.
         eps (float, optional): Termination criteria passed on to geomedian algorithm. Default is None.
         maxiters (int, optional): Maximum number of iterations done per output pixel. Default is 1000.
         num_threads (int, optional): Configure internal concurrency of the Geomedian computation. Default is 1.
-        work_chunks (tuple of int, optional): Default is (100, 100), only applicable when input is Dataset.
+        work_chunks (tuple of int, optional): Chunk size in (y, x). Default is (100, 100).
         is_float (bool, optional): If True, input is assumed to be float32, if False, input is integer. Default is True.
         nodata (int or float, optional): Nodata value to use, if not provided it will be taken from input attributes.
 
