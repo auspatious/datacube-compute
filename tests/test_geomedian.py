@@ -102,3 +102,18 @@ def test_transform(arr, kwargs):
 def test_unknown_kwarg_raises(arr):
     with pytest.raises(TypeError):
         geomedian(arr[:1, :1], max_iters=1)
+
+
+def test_float_nodata(arr, kwargs):
+    arr_nodata = np.where(np.isnan(arr), np.float32(-999), arr)
+    arr_nodata[1, 2] = -999
+
+    gm_1, mads_1 = geomedian(arr, **kwargs)
+    gm_2, mads_2 = geomedian(arr_nodata, nodata=-999, **kwargs)
+
+    assert (gm_2[1, 2] == -999).all()
+    assert np.isnan(mads_2[1, 2]).all()
+    gm_1[1, 2] = gm_2[1, 2]
+    mads_1[1, 2] = mads_2[1, 2]
+    np.testing.assert_array_equal(gm_1, gm_2)
+    np.testing.assert_array_equal(mads_1, mads_2)

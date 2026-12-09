@@ -63,7 +63,13 @@ def geomedian(
         )
 
     if in_array.dtype == np.float32:
-        return _geomedian(in_array, maxiters, eps, num_threads, scale, offset)
+        if nodata is None or np.isnan(nodata):
+            return _geomedian(in_array, maxiters, eps, num_threads, scale, offset)
+        # the backend only skips NaN, so map nodata to NaN and back
+        in_array = np.where(in_array == nodata, np.float32(np.nan), in_array)
+        gm, mads = _geomedian(in_array, maxiters, eps, num_threads, scale, offset)
+        gm[np.isnan(gm)] = nodata
+        return gm, mads
     elif in_array.dtype == np.int16:
         nodata = -1 if nodata is None else nodata
         return _geomedian_int16(
