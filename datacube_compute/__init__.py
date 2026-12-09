@@ -103,9 +103,12 @@ def percentile(in_array, percentiles, nodata=None) -> np.ndarray:
     """
 
     if isinstance(percentiles, Iterable):
-        percentiles = np.array(list(percentiles))
+        percentiles = np.array(list(percentiles), dtype=np.float64)
     else:
-        percentiles = np.array([percentiles])
+        percentiles = np.array([percentiles], dtype=np.float64)
+
+    if ((percentiles < 0) | (percentiles > 1)).any():
+        raise ValueError(f"percentiles must be in the [0.0, 1.0] range, got {percentiles}")
 
     shape = in_array.shape
     in_array = in_array.reshape((shape[0], -1))

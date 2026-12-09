@@ -103,3 +103,14 @@ def test_bad_data(dtype):
 
     for i, p in enumerate(PECRENTILES):
         np.testing.assert_array_equal(out[i, :], np_percentile(arr, p, nodata))
+
+
+@pytest.mark.parametrize("p", [-0.1, 1.2])
+def test_percentile_out_of_range(p):
+    with pytest.raises(ValueError):
+        percentile(np.zeros((10, 1), dtype=np.int16), [p], NODATA)
+
+
+def test_integer_percentiles():
+    arr = np.arange(10, dtype=np.int16).reshape(10, 1)
+    assert percentile(arr, [0, 1], NODATA).ravel().tolist() == [0, 9]
