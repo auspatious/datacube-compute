@@ -1,7 +1,13 @@
 import numpy as np
 import pytest
 from datacube_compute import geomedian
-import geomad
+
+try:
+    import geomad
+except ImportError:  # reference implementation, only needed for comparisons
+    geomad = None
+
+needs_geomad = pytest.mark.skipif(geomad is None, reason="geomad not installed")
 
 
 @pytest.fixture
@@ -26,6 +32,7 @@ def test_benchmark(benchmark, arr, kwargs):
     benchmark(geomedian, arr, **kwargs)
 
 
+@needs_geomad
 def test_benchmark_geomad(benchmark, arr, kwargs):
     def func():
         gm = geomad.nangeomedian_pcm(arr, nocheck=True, **kwargs)
@@ -40,6 +47,7 @@ def test_benchmark_parallel(benchmark, arr, kwargs_parallel):
     benchmark(geomedian, arr, **kwargs_parallel)
 
 
+@needs_geomad
 def test_benchmark_geomad_parallel(benchmark, arr, kwargs_parallel):
     def func():
         gm = geomad.nangeomedian_pcm(arr, nocheck=True, **kwargs_parallel)
@@ -50,6 +58,7 @@ def test_benchmark_geomad_parallel(benchmark, arr, kwargs_parallel):
     benchmark(func)
 
 
+@needs_geomad
 def test_accuracy(arr, kwargs):
     gm_rust, mads_rust = geomedian(arr, **kwargs)
     gm_geomad = geomad.nangeomedian_pcm(arr, nocheck=True, **kwargs)
