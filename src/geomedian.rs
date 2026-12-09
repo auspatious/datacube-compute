@@ -193,7 +193,7 @@ fn geomedian_column_int<'a, T: NumericTools + std::cmp::PartialEq + Clone + Copy
         for band in 0..bands {
             let val = (gm_f32[[band]] - offset) * inv_scale;
             gm_f32[[band]] = val; // MADs use the unrounded value
-            gm[[band]] = T::from_f32(val);
+            gm[[band]] = not_nodata(val, nodata);
         }
 
         for t in 0..data.shape()[0] {
@@ -210,6 +210,19 @@ fn geomedian_column_int<'a, T: NumericTools + std::cmp::PartialEq + Clone + Copy
         mads_array[[2]] = mad::bcmad(data, gm_f32);
 
     }
+}
+
+// Converts a valid result to T, moving it 1 unit off `nodata` if it lands there,
+// so a pixel with observations is never mistaken for an empty one.
+fn not_nodata<T: NumericTools + std::cmp::PartialEq + Copy>(val: f32, nodata: T) -> T {
+    let out = T::from_f32(val);
+    if out != nodata {
+        return out;
+    }
+    // can't overflow: valid data never includes nodata, so if nodata is the type's
+    // max (min), val is below (above) it
+    let nd = T::to_f32(nodata);
+    T::from_f32(if val >= nd { nd + 1.0 } else { nd - 1.0 })
 }
 
 fn get_valid_data_int<'a, T: NumericTools + Copy + std::cmp::PartialEq>(

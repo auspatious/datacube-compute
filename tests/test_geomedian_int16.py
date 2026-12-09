@@ -89,3 +89,10 @@ def test_offset(arr, kwargs):
 
     assert (np.abs(gm_1 - gm_2) <= 0.5).all()
     assert (mads_1 == mads_2).all()
+
+
+def test_result_never_nodata(kwargs):
+    # two observations either side of nodata average exactly onto it
+    arr = np.array([[[[4, 6]]]], dtype=np.int16)
+    gm, _ = geomedian(arr, **{**kwargs, "nodata": 5, "scale": 1})
+    assert gm[0, 0, 0] in (4, 6)
