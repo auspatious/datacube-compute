@@ -25,19 +25,27 @@ from .backend import (
 
 
 
-def geomedian(in_array, **kwargs) -> np.ndarray:
+def geomedian(
+    in_array,
+    *,
+    num_threads=1,
+    eps=1e-6,
+    maxiters=1000,
+    scale=1.0,
+    offset=0.0,
+    nodata=None,
+) -> np.ndarray:
     """
     Compute the geomedian of a 4D array (y, x, band, time).
 
     Args:
         in_array (np.ndarray): Input array with shape (y, x, band, time).
-        **kwargs: Additional keyword arguments for geomedian computation.
-            - num_threads (int, optional): Number of threads to use. Default is 1.
-            - eps (float, optional): Convergence threshold. Default is 1e-6.
-            - maxiters (int, optional): Maximum number of iterations. Default is 1000.
-            - scale (float, optional): Scaling factor for integer arrays. Default is 1.0.
-            - offset (float, optional): Offset for integer arrays. Default is 0.0.
-            - nodata (int or float, optional): Nodata value for the array. Default depends on dtype.
+        num_threads (int, optional): Number of threads to use. Default is 1.
+        eps (float, optional): Convergence threshold. Default is 1e-6.
+        maxiters (int, optional): Maximum number of iterations. Default is 1000.
+        scale (float, optional): Scaling factor for integer arrays. Default is 1.0.
+        offset (float, optional): Offset for integer arrays. Default is 0.0.
+        nodata (int or float, optional): Nodata value for the array. Default depends on dtype.
 
     Returns:
         np.ndarray: Geomedian array with shape (y, x, band).
@@ -46,12 +54,6 @@ def geomedian(in_array, **kwargs) -> np.ndarray:
         ValueError: If input array does not have 4 dimensions.
         TypeError: If input dtype is not supported.
     """
-    kwargs.setdefault("num_threads", 1)
-    kwargs.setdefault("eps", 1e-6)
-    kwargs.setdefault("maxiters", 1000)
-    kwargs.setdefault("scale", 1.0)
-    kwargs.setdefault("offset", 0.0)
-
     if len(in_array.shape) != 4:
         raise ValueError(
             (
@@ -61,36 +63,16 @@ def geomedian(in_array, **kwargs) -> np.ndarray:
         )
 
     if in_array.dtype == np.float32:
-        kwargs.setdefault("nodata", np.nan)
-        return _geomedian(
-            in_array,
-            kwargs["maxiters"],
-            kwargs["eps"],
-            kwargs["num_threads"],
-            kwargs["scale"],
-            kwargs["offset"],
-        )
+        return _geomedian(in_array, maxiters, eps, num_threads, scale, offset)
     elif in_array.dtype == np.int16:
-        kwargs.setdefault("nodata", -1)
+        nodata = -1 if nodata is None else nodata
         return _geomedian_int16(
-            in_array,
-            kwargs["maxiters"],
-            kwargs["eps"],
-            kwargs["num_threads"],
-            kwargs["nodata"],
-            kwargs["scale"],
-            kwargs["offset"],
+            in_array, maxiters, eps, num_threads, nodata, scale, offset
         )
     elif in_array.dtype == np.uint16:
-        kwargs.setdefault("nodata", 0)
+        nodata = 0 if nodata is None else nodata
         return _geomedian_uint16(
-            in_array,
-            kwargs["maxiters"],
-            kwargs["eps"],
-            kwargs["num_threads"],
-            kwargs["nodata"],
-            kwargs["scale"],
-            kwargs["offset"],
+            in_array, maxiters, eps, num_threads, nodata, scale, offset
         )
     else:
         raise TypeError(

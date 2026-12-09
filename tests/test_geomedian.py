@@ -97,3 +97,8 @@ def test_transform(arr, kwargs):
     gm_2 = inv_scale * (gm_2 - args_1["offset"])
 
     assert (gm_1 == gm_2).all()
+
+
+def test_unknown_kwarg_raises(arr):
+    with pytest.raises(TypeError):
+        geomedian(arr[:1, :1], max_iters=1)
