@@ -172,7 +172,7 @@ def geomedian_block_processor(
     Raises:
         ValueError: If multiple nodata values are found in input data variables.
     """
-    array = input.to_array(dim="band").transpose("y", "x", "band", dim)
+    array = input.to_dataarray(dim="band").transpose("y", "x", "band", dim)
 
     if nodata is None:
         nodata = input.attrs.get("nodata", None)
