@@ -23,6 +23,12 @@ from .backend import (
     _percentile_uint16,
 )
 
+# used when nodata isn't given or found in attrs
+_DEFAULT_NODATA = {
+    np.dtype(np.float32): np.nan,
+    np.dtype(np.int16): -9999,
+    np.dtype(np.uint16): 0,
+}
 
 
 def geomedian(
@@ -45,7 +51,7 @@ def geomedian(
         maxiters (int, optional): Maximum number of iterations. Default is 1000.
         scale (float, optional): Scaling factor for integer arrays. Default is 1.0.
         offset (float, optional): Offset for integer arrays. Default is 0.0.
-        nodata (int or float, optional): Nodata value for the array. Default depends on dtype.
+        nodata (int or float, optional): Nodata value for the array. Default is NaN for float32, -9999 for int16 and 0 for uint16.
 
     Returns:
         np.ndarray: Geomedian array with shape (y, x, band).
@@ -62,8 +68,11 @@ def geomedian(
             )
         )
 
+    if nodata is None:
+        nodata = _DEFAULT_NODATA.get(in_array.dtype)
+
     if in_array.dtype == np.float32:
-        if nodata is None or np.isnan(nodata):
+        if np.isnan(nodata):
             return _geomedian(in_array, maxiters, eps, num_threads, scale, offset)
         # the backend only skips NaN, so map nodata to NaN and back
         in_array = np.where(in_array == nodata, np.float32(np.nan), in_array)
@@ -71,12 +80,10 @@ def geomedian(
         gm[np.isnan(gm)] = nodata
         return gm, mads
     elif in_array.dtype == np.int16:
-        nodata = -1 if nodata is None else nodata
         return _geomedian_int16(
             in_array, maxiters, eps, num_threads, nodata, scale, offset
         )
     elif in_array.dtype == np.uint16:
-        nodata = 0 if nodata is None else nodata
         return _geomedian_uint16(
             in_array, maxiters, eps, num_threads, nodata, scale, offset
         )
@@ -145,21 +152,19 @@ def geomedian_block_processor(
     maxiters=1000,
     num_threads=1,
     dim="time",
-    is_float=True,
 ) -> xr.Dataset:
     """
     Process a chunk of an xarray Dataset to compute the geomedian and MADS statistics.
 
     Args:
         input (xr.Dataset): Input dataset chunk.
-        nodata (int or float, optional): Nodata value. If None, will be inferred from input attributes.
+        nodata (int or float, optional): Nodata value. If None, will be inferred from input attributes, then from the dtype (see `geomedian`).
         scale (float, optional): Scaling factor for integer arrays. Default is 1.
         offset (float, optional): Offset for integer arrays. Default is 0.
         eps (float, optional): Convergence threshold. Default is 1e-6.
         maxiters (int, optional): Maximum number of iterations. Default is 1000.
         num_threads (int, optional): Number of threads to use. Default is 1.
         dim (str, optional): Name of the time/spec dimension. Default is "time".
-        is_float (bool, optional): If True, input is assumed to be float32, else integer. Default is True.
 
     Returns:
         xr.Dataset: Dataset containing geomedian, emad, smad, bcmad, and count arrays.
@@ -190,10 +195,7 @@ def geomedian_block_processor(
             nodata = nodata_vals.pop()
 
     if nodata is None:
-        if is_float:
-            nodata = np.nan
-        else:
-            nodata = 0
+        nodata = _DEFAULT_NODATA[array.dtype]
 
     gm_data, mads = geomedian(
         array.data,
@@ -302,7 +304,6 @@ def geomedian_with_mads(
             maxiters=maxiters,
             num_threads=num_threads,
             dim=dim,
-            is_float=is_float,
             nodata=nodata,
         ),
     )

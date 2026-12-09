@@ -30,3 +30,15 @@ def test_mixed_dtypes_raise():
     ds["green"] = ds["green"].astype(np.int16)
     with pytest.raises(TypeError):
         geomedian_with_mads(ds)
+
+
+@pytest.mark.parametrize(
+    "dtype, nodata", [(np.float32, np.nan), (np.int16, -9999), (np.uint16, 0)]
+)
+def test_default_nodata(dtype, nodata):
+    ds = (make_ds(np.float32) * 100).astype(dtype)
+    ds["red"][:, 0, 0] = nodata
+    ds["green"][:, 0, 0] = nodata
+    out = geomedian_with_mads(ds).compute()
+    np.testing.assert_array_equal(out["red"][0, 0], nodata)
+    np.testing.assert_equal(out["red"].attrs["nodata"], nodata)
