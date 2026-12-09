@@ -192,8 +192,8 @@ fn geomedian_column_int<'a, T: NumericTools + std::cmp::PartialEq + Clone + Copy
         let inv_scale = 1.0 / scale;
         for band in 0..bands {
             let val = (gm_f32[[band]] - offset) * inv_scale;
-            gm_f32[[band]] = val; // should this value be rounded?
-            gm[[band]] = T::from_f32(val.round());
+            gm_f32[[band]] = val; // MADs use the unrounded value
+            gm[[band]] = T::from_f32(val);
         }
 
         for t in 0..data.shape()[0] {
