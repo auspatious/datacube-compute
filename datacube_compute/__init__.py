@@ -100,6 +100,7 @@ def percentile(in_array, percentiles, nodata=None) -> np.ndarray:
 
     Returns:
         np.ndarray: Array with shape (len(percentiles), *other dims), where the first index corresponds to the percentiles.
+            Pixels with fewer than 3 valid values are set to nodata.
     """
 
     if isinstance(percentiles, Iterable):

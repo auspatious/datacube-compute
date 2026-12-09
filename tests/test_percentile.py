@@ -114,3 +114,16 @@ def test_percentile_out_of_range(p):
 def test_integer_percentiles():
     arr = np.arange(10, dtype=np.int16).reshape(10, 1)
     assert percentile(arr, [0, 1], NODATA).ravel().tolist() == [0, 9]
+
+
+@pytest.mark.parametrize(
+    "dtype", [np.int8, np.uint8, np.int16, np.uint16, np.float32, np.float64]
+)
+def test_min_valid_count(dtype):
+    nodata = np.nan if dtype in (np.float32, np.float64) else NODATA
+    # 3 valid values -> a result (matches odc-algo); 2 -> nodata
+    arr = np.array([[1, 1], [2, 2], [3, nodata], [nodata, nodata]]).astype(dtype)
+    out = percentile(arr, [0.5], nodata)
+    assert out[0, 0] == 2
+    np.testing.assert_array_equal(out[0, 1], nodata)
+    np.testing.assert_array_equal(out[0], np_percentile(arr, 0.5, nodata))

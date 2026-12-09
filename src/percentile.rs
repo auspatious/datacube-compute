@@ -40,7 +40,7 @@ fn percentile_chunk<T: PartialOrd + PartialEq + Zero + Clone + Copy + ValidCheck
             }
         }
 
-        if data.len() > 3 {
+        if data.len() >= 3 {
             data.sort_by(|a, b| a.partial_cmp(b).unwrap());
 
             for (y, p) in out_array.iter_mut().zip(percentiles.iter()) {
