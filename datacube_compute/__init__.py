@@ -221,13 +221,16 @@ def geomedian_block_processor(
     result["smad"] = xr.DataArray(data=smad, dims=dims[:2], coords=result.coords)
     result["bcmad"] = xr.DataArray(data=bcmad, dims=dims[:2], coords=result.coords)
 
-    if np.isnan(nodata):
-        count_good = np.all(~np.isnan(array.data), axis=2).sum(axis=2)
-    else:
-        count_good = np.all(array.data != nodata, axis=2).sum(axis=2)
+    # count of good observations (all bands valid); count_nodata if there were
+    # no observations at all (no band valid at any time step)
+    count_nodata = 9999
+    valid = ~np.isnan(array.data) if np.isnan(nodata) else array.data != nodata
+    count = np.where(
+        valid.any(axis=(2, 3)), np.all(valid, axis=2).sum(axis=2), count_nodata
+    )
 
     result["count"] = xr.DataArray(
-        data=count_good, dims=dims[:2], coords=result.coords
+        data=count, dims=dims[:2], coords=result.coords
     ).astype("uint16")
 
     # This is required to ensure that nodata is set per-band
@@ -237,7 +240,7 @@ def geomedian_block_processor(
         if band_name in ["emad", "smad", "bcmad"]:
             band.attrs = dict(nodata=np.nan)
         elif band_name == "count":
-            band.attrs = dict(nodata=9999)
+            band.attrs = dict(nodata=count_nodata)
         else:
             band.attrs = dict(nodata=nodata)
 

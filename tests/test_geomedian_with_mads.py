@@ -9,7 +9,7 @@ def make_ds(dtype):
     data = np.random.random((3, 4, 4)).astype(dtype)
     coords = {"time": range(3), "y": range(4), "x": range(4)}
     return xr.Dataset(
-        {b: (("time", "y", "x"), data) for b in ("red", "green")}, coords=coords
+        {b: (("time", "y", "x"), data.copy()) for b in ("red", "green")}, coords=coords
     )
 
 
@@ -42,3 +42,14 @@ def test_default_nodata(dtype, nodata):
     out = geomedian_with_mads(ds).compute()
     np.testing.assert_array_equal(out["red"][0, 0], nodata)
     np.testing.assert_equal(out["red"].attrs["nodata"], nodata)
+
+
+def test_count_no_observations_vs_no_good_observations():
+    ds = make_ds(np.float32)
+    ds["red"][:, 0, 0] = np.nan  # no observations at all
+    ds["green"][:, 0, 0] = np.nan
+    ds["red"][:, 0, 1] = np.nan  # observed, but no time step has all bands
+    out = geomedian_with_mads(ds).compute()
+    assert out["count"][0, 0] == 9999 == out["count"].attrs["nodata"]
+    assert out["count"][0, 1] == 0
+    assert out["count"][1, 1] == 3
