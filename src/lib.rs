@@ -22,6 +22,10 @@ fn _geomedian<'py>(
 }
 
 #[pyfunction]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "mirrors the Python call signature"
+)]
 fn _geomedian_int16<'py>(
     py: Python<'py>,
     in_array: PyReadonlyArray4<'py, i16>,
@@ -40,6 +44,10 @@ fn _geomedian_int16<'py>(
 }
 
 #[pyfunction]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "mirrors the Python call signature"
+)]
 fn _geomedian_uint16<'py>(
     py: Python<'py>,
     in_array: PyReadonlyArray4<'py, u16>,

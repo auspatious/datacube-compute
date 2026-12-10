@@ -158,6 +158,10 @@ pub fn geomedian_int<T: NumericTools + std::cmp::PartialEq + Clone + Copy + Zero
     (gm, mads_array)
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "TODO: merge with geomedian_column"
+)]
 fn geomedian_column_int<T: NumericTools + std::cmp::PartialEq + Clone + Copy>(
     in_array: ArrayView<T, Ix3>,
     mut gm: ArrayViewMut<T, Ix2>,
