@@ -1,9 +1,8 @@
 import numpy as np
 import pytest
-
 from odc.algo._percentile import np_percentile
-from datacube_compute import percentile
 
+from datacube_compute import percentile
 
 SIZE = (50, 50_000)
 NODATA = 101

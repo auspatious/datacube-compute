@@ -1,10 +1,8 @@
 from collections.abc import Iterable
-from typing import Optional, Union, Tuple
+from importlib.metadata import PackageNotFoundError, version
 
 import numpy as np
 import xarray as xr
-
-from importlib.metadata import version, PackageNotFoundError
 
 try:
     __version__ = version("datacube-compute")
@@ -22,7 +20,6 @@ from .backend import (
     _percentile_uint8,
     _percentile_uint16,
 )
-
 
 
 def geomedian(in_array, **kwargs) -> np.ndarray:
@@ -54,10 +51,8 @@ def geomedian(in_array, **kwargs) -> np.ndarray:
 
     if len(in_array.shape) != 4:
         raise ValueError(
-            (
-                "in_array: expected array to have 4 dimensions in format"
-                f"(y, x, band, time), found {len(in_array.shape)} dimensions."
-            )
+            "in_array: expected array to have 4 dimensions in format"
+            f"(y, x, band, time), found {len(in_array.shape)} dimensions."
         )
 
     if in_array.dtype == np.float32:
@@ -94,10 +89,8 @@ def geomedian(in_array, **kwargs) -> np.ndarray:
         )
     else:
         raise TypeError(
-            (
-                "in_array: expected dtype to be one of "
-                "{np.float32}, {np.int16}, {np.uint16}, found {in_array.dtype}."
-            )
+            "in_array: expected dtype to be one of "
+            "{np.float32}, {np.int16}, {np.uint16}, found {in_array.dtype}."
         )
 
 
@@ -182,12 +175,10 @@ def geomedian_block_processor(
 
     if nodata is None:
         # Grab the nodata value from our input array
-        nodata_vals = set(
-            dv.attrs.get("nodata", None) for dv in input.data_vars.values()
-        )
+        nodata_vals = {dv.attrs.get("nodata", None) for dv in input.data_vars.values()}
         if len(nodata_vals) > 1:
             # Check for the nan case... nans are not equal to themselves
-            string_vals = set(str(v) for v in nodata_vals)
+            string_vals = {str(v) for v in nodata_vals}
             if len(string_vals) == 1 and string_vals.pop() == "nan":
                 nodata = np.nan
             else:
@@ -241,25 +232,25 @@ def geomedian_block_processor(
         band = result[band_name]
         # Don't think these should all be nan
         if band_name in ["emad", "smad", "bcmad"]:
-            band.attrs = dict(nodata=np.nan)
+            band.attrs = {"nodata": np.nan}
         elif band_name == "count":
-            band.attrs = dict(nodata=9999)
+            band.attrs = {"nodata": 9999}
         else:
-            band.attrs = dict(nodata=nodata)
+            band.attrs = {"nodata": nodata}
 
     return result
 
 
 def geomedian_with_mads(
-    src: Union[xr.Dataset, xr.DataArray],
+    src: xr.Dataset | xr.DataArray,
     scale: float = 1.0,
     offset: float = 0.0,
-    eps: Optional[float] = None,
+    eps: float | None = None,
     maxiters: int = 1000,
     num_threads: int = 1,
-    work_chunks: Tuple[int, int] = (100, 100),
+    work_chunks: tuple[int, int] = (100, 100),
     is_float: bool = True,
-    nodata: Optional[Union[int, float]] = None,
+    nodata: float | None = None,
 ) -> xr.Dataset:
     """
     Compute Geomedian on Dask backed Dataset.
@@ -298,16 +289,16 @@ def geomedian_with_mads(
 
     _gm_with_mads = chunked.map_blocks(
         geomedian_block_processor,
-        kwargs=dict(
-            scale=scale,
-            offset=offset,
-            eps=eps,
-            maxiters=maxiters,
-            num_threads=num_threads,
-            dim=dim,
-            is_float=is_float,
-            nodata=nodata,
-        ),
+        kwargs={
+            "scale": scale,
+            "offset": offset,
+            "eps": eps,
+            "maxiters": maxiters,
+            "num_threads": num_threads,
+            "dim": dim,
+            "is_float": is_float,
+            "nodata": nodata,
+        },
     )
 
     return _gm_with_mads
