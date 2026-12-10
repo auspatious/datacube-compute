@@ -17,6 +17,5 @@ num-traits = "0.2"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
-too_many_arguments = "allow"     # PyO3 entry points mirror the Python signatures
 needless_pass_by_value = "allow" # ndarray views and PyO3 arrays are passed by value by design
 used_underscore_items = "allow"  # the leading underscore marks the PyO3 functions private in Python
