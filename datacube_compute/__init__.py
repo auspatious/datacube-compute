@@ -1,16 +1,13 @@
 """Fast geomedian, MADs and percentiles for satellite image time series."""
 
 from collections.abc import Iterable
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import version
 from typing import Any
 
 import numpy as np
 import xarray as xr
 
-try:
-    __version__ = version("datacube-compute")
-except PackageNotFoundError:
-    __version__ = "unknown"
+__version__ = version("datacube-compute")
 
 from .backend import (
     _geomedian,
@@ -25,6 +22,8 @@ from .backend import (
 )
 
 
+# TODO@Will: Replace kwargs with explicit args and remove Any type # noqa: TD003 FIX002
+# TODO@Will: rename to geomedian_with_mads_numpy # noqa: TD003 FIX002
 def geomedian(in_array: np.ndarray, **kwargs: Any) -> tuple[np.ndarray, np.ndarray]:  # noqa: ANN401
     """Compute the geomedian of a 4D array (y, x, band, time).
 
@@ -55,9 +54,10 @@ def geomedian(in_array: np.ndarray, **kwargs: Any) -> tuple[np.ndarray, np.ndarr
     kwargs.setdefault("scale", 1.0)
     kwargs.setdefault("offset", 0.0)
 
-    if in_array.ndim != 4:  # noqa: PLR2004
+    expected_ndim = 4
+    if in_array.ndim != expected_ndim:
         msg = (
-            "in_array: expected array to have 4 dimensions in format"
+            f"in_array: expected array to have {expected_ndim} dimensions in format"
             f"(y, x, band, time), found {in_array.ndim} dimensions."
         )
         raise ValueError(msg)
@@ -120,6 +120,7 @@ def percentile(
         np.ndarray: Array with shape (len(percentiles), *other dims), where the
         first index corresponds to the percentiles.
     """
+    # TODO@Will: Handle nodata for float types consistently with geomedian function # noqa: TD003 FIX002
     if isinstance(percentiles, Iterable):
         percentiles = np.array(list(percentiles))
     else:
@@ -149,6 +150,7 @@ def percentile(
 __all__ = ("geomedian", "percentile")
 
 
+# TODO@Will: floats and ints can have other nodata values than nan and 0 # noqa: TD003 FIX002
 def _find_nodata(ds: xr.Dataset, *, is_float: bool) -> float:
     """Read the nodata value from the attributes, or use the dtype default."""
     nodata = ds.attrs.get("nodata")
@@ -175,13 +177,15 @@ def _find_nodata(ds: xr.Dataset, *, is_float: bool) -> float:
 def geomedian_block_processor(  # noqa: PLR0913
     ds: xr.Dataset,
     *,
-    nodata: float | None = None,
+    nodata: float | None = None,  # TODO@Will: What about integer nodata vals? # noqa: TD003 FIX002
     scale: float = 1,
     offset: float = 0,
     eps: float = 1e-6,
-    maxiters: int = 1000,
+    maxiters: int = 1000,  # TODO@Will: Why is maxiters not max_iterations? # noqa: TD003 FIX002
     num_threads: int = 1,
     dim: str = "time",
+    # TODO@Will: what about float64? # noqa: TD003 FIX002
+    # TODO@Will: Can is_float not be derived really easily? # noqa: TD003 FIX002
     is_float: bool = True,
 ) -> xr.Dataset:
     """Compute the geomedian and MADs statistics for one chunk of a Dataset.
@@ -235,6 +239,8 @@ def geomedian_block_processor(  # noqa: PLR0913
     result["smad"] = xr.DataArray(data=smad, dims=dims[:2], coords=result.coords)
     result["bcmad"] = xr.DataArray(data=bcmad, dims=dims[:2], coords=result.coords)
 
+    # TODO@Will: Consider handling other nodata values for floats and ints consistently # noqa: TD003 FIX002
+    # TODO@Will: If float nodata not nan, then count and geomedian would disagree # noqa: TD003 FIX002
     if np.isnan(nodata):
         count_good = np.all(~np.isnan(array.data), axis=2).sum(axis=2)
     else:
@@ -259,15 +265,19 @@ def geomedian_block_processor(  # noqa: PLR0913
 
 
 # Public signature kept as is: keyword-only args would break positional callers.
+# TODO@Will: rename to geomedian_with_mads_dask # noqa: TD003 FIX002
 def geomedian_with_mads(  # noqa: PLR0913, PLR0917
     src: xr.Dataset | xr.DataArray,
     scale: float = 1.0,
     offset: float = 0.0,
     eps: float | None = None,
+    # TODO@Will: rename to max_iterations for clarity # noqa: TD003 FIX002
     maxiters: int = 1000,
     num_threads: int = 1,
     work_chunks: tuple[int, int] = (100, 100),
+    # TODO@Will: isn't is_float obvious from src? # noqa: TD003 FIX002
     is_float: bool = True,  # noqa: FBT001, FBT002
+    # TODO@Will: isn't nodata already on src? # noqa: TD003 FIX002
     nodata: float | None = None,
 ) -> xr.Dataset:
     """Compute Geomedian on Dask backed Dataset.
@@ -300,6 +310,7 @@ def geomedian_with_mads(  # noqa: PLR0913, PLR0917
 
     dim = "time"
     if dim not in src.dims:
+        # TODO@Will: is spec an odc-stac thing? document this. # noqa: TD003 FIX002
         if "spec" in src.dims:
             dim = "spec"
         else:
@@ -317,6 +328,7 @@ def geomedian_with_mads(  # noqa: PLR0913, PLR0917
 
     return chunked.map_blocks(
         geomedian_block_processor,
+        # TODO@Will: type these kwargs properly # noqa: TD003 FIX002
         kwargs={
             "scale": scale,
             "offset": offset,

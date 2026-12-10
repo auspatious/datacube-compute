@@ -1,4 +1,4 @@
-name: Lint, Test, Build and Publish
+name: Lint, Test, Build wheels and sdist and Publish on release
 
 on:
   push:
