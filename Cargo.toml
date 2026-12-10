@@ -1,6 +1,6 @@
 [package]
 name = "datacube-compute-backend"
-version = "0.1.0"
+version = "0.1.2"
 authors = ["kieran", "alex"]
 edition = "2021"
 
@@ -14,3 +14,8 @@ numpy = "0.28"
 ndarray = { version = "0.17", features = ["rayon"] }
 rayon = "1"
 num-traits = "0.2"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+needless_pass_by_value = "allow" # ndarray views and PyO3 arrays are passed by value by design
+used_underscore_items = "allow"  # the leading underscore marks the PyO3 functions private in Python
