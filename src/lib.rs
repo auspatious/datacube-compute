@@ -1,6 +1,4 @@
-use numpy::{
-    PyArray2, PyArray3, PyReadonlyArray1, PyReadonlyArray2, PyReadonlyArray4, ToPyArray,
-};
+use numpy::{PyArray2, PyArray3, PyReadonlyArray1, PyReadonlyArray2, PyReadonlyArray4, ToPyArray};
 use pyo3::prelude::*;
 
 mod geomedian;
@@ -18,9 +16,8 @@ fn _geomedian<'py>(
     offset: f32,
 ) -> (Bound<'py, PyArray3<f32>>, Bound<'py, PyArray3<f32>>) {
     let in_array = in_array.as_array();
-    let (gm, mads) = py.detach(|| {
-        geomedian::geomedian(in_array, maxiters, eps, num_threads, scale, offset)
-    });
+    let (gm, mads) =
+        py.detach(|| geomedian::geomedian(in_array, maxiters, eps, num_threads, scale, offset));
     (gm.to_pyarray(py), mads.to_pyarray(py))
 }
 

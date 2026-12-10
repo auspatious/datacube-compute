@@ -10,7 +10,7 @@ pub fn geomedian<'a>(
     maxiters: usize,
     eps: f32,
     num_threads: usize,
-    scale: f32, 
+    scale: f32,
     offset: f32,
 ) -> (Array<f32, Ix3>, Array<f32, Ix3>) {
     let rows = in_array.shape()[0];
@@ -29,10 +29,9 @@ pub fn geomedian<'a>(
         .build()
         .unwrap();
     pool.install(|| {
-        iter.into_par_iter()
-            .for_each(|(gm, in_arr, mads_arr)| {
-                geomedian_column(in_arr, gm, mads_arr, maxiters, eps, scale, offset)
-            })
+        iter.into_par_iter().for_each(|(gm, in_arr, mads_arr)| {
+            geomedian_column(in_arr, gm, mads_arr, maxiters, eps, scale, offset)
+        })
     });
 
     (gm, mads_array)
@@ -72,7 +71,7 @@ fn geomedian_column<'a>(
         geomedian_pixel(data.view(), &mut gm, maxiters, eps);
 
         let inv_scale = 1.0 / scale;
-        
+
         for band in 0..bands {
             gm[[band]] = inv_scale * (gm[[band]] - offset);
         }
@@ -110,7 +109,7 @@ fn get_valid_data<'a>(
     let bands = in_array.shape()[0];
     let time_steps = in_array.shape()[1];
     let mut idx: usize = 0;
-    
+
     for t in 0..time_steps {
         let mut valid = true;
         for band in 0..bands {
@@ -127,7 +126,10 @@ fn get_valid_data<'a>(
     data.slice_mut(s![0..idx, ..])
 }
 
-pub fn geomedian_int<'a, T: NumericTools + std::cmp::PartialEq + Clone + Copy + Zero + Sync + Send>(
+pub fn geomedian_int<
+    'a,
+    T: NumericTools + std::cmp::PartialEq + Clone + Copy + Zero + Sync + Send,
+>(
     in_array: ArrayView<'a, T, Ix4>,
     maxiters: usize,
     eps: f32,
@@ -183,7 +185,8 @@ fn geomedian_column_int<'a, T: NumericTools + std::cmp::PartialEq + Clone + Copy
         let mut gm = gm.index_axis_mut(Axis(0), column);
         let mut mads_array = mads_array.index_axis_mut(Axis(0), column);
 
-        let mut data: ArrayViewMut<f32, Ix2> = get_valid_data_int(in_array, &mut data, nodata, scale, offset);
+        let mut data: ArrayViewMut<f32, Ix2> =
+            get_valid_data_int(in_array, &mut data, nodata, scale, offset);
 
         if data.shape()[0] == 0 {
             gm.fill(nodata);
@@ -194,7 +197,7 @@ fn geomedian_column_int<'a, T: NumericTools + std::cmp::PartialEq + Clone + Copy
         // seed initialization
         gm_f32.assign(&data.mean_axis(Axis(0)).unwrap());
         geomedian_pixel(data.view(), &mut gm_f32.view_mut(), maxiters, eps);
-        
+
         let inv_scale = 1.0 / scale;
         for band in 0..bands {
             let val = (gm_f32[[band]] - offset) * inv_scale;
@@ -220,7 +223,6 @@ fn geomedian_column_int<'a, T: NumericTools + std::cmp::PartialEq + Clone + Copy
         mads_array[[0]] = mad::emad(data, gm_f32);
         mads_array[[1]] = mad::smad(data, gm_f32);
         mads_array[[2]] = mad::bcmad(data, gm_f32);
-
     }
 }
 
@@ -228,7 +230,7 @@ fn get_valid_data_int<'a, T: NumericTools + Copy + std::cmp::PartialEq>(
     in_array: ArrayView<T, Ix2>,
     data: &'a mut Array<f32, Ix2>,
     nodata: T,
-    scale: f32, 
+    scale: f32,
     offset: f32,
 ) -> ArrayViewMut<'a, f32, Ix2> {
     // copies the valid data for each (row, column) data from `in_array` to `valid_data
@@ -253,7 +255,6 @@ fn get_valid_data_int<'a, T: NumericTools + Copy + std::cmp::PartialEq>(
 
     data.slice_mut(s![0..idx, ..])
 }
-
 
 fn geomedian_pixel(
     data: ArrayView<f32, Ix2>,
@@ -322,7 +323,6 @@ impl NumericTools for i16 {
     fn from_f32(n: f32) -> i16 {
         n.round() as i16
     }
-
 }
 
 impl NumericTools for u16 {
