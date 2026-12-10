@@ -28,4 +28,23 @@ features = ["pyo3/extension-module"]
 module-name = "datacube_compute.backend"
 
 [tool.ruff.lint]
-extend-select = ["I", "UP"]
+select = ["ALL"]
+ignore = [
+    "COM812", # conflicts with ruff format
+    "CPY001", # LICENSE covers the repo; no per-file headers
+    "TRY003", # plain ValueError/TypeError messages are fine; no custom exception classes
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "ANN",     # pytest fixtures need no annotations
+    "D",       # test names are the documentation
+    "INP001",  # pytest uses rootdir imports; no __init__.py
+    "NPY002",  # conftest seeds the legacy global RNG
+    "PLR2004", # literal values in asserts are the point
+    "S101",    # pytest uses assert
+]
+"notebooks/**" = ["D", "INP001", "T201"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
