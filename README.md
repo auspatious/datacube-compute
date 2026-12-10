@@ -29,6 +29,16 @@ pytest
 
 
 
+## Development
+
+[prek](https://github.com/j178/prek) runs ruff, rustfmt, and clippy before each commit. It is installed with the dev dependencies. Enable it once per clone:
+
+```bash
+prek install
+```
+
+To run every hook on all files, use `prek run --all-files`. CI runs the same hooks.
+
 ## Versioning
 
 To release a new version, update the [Cargo.toml](https://github.com/auspatious/datacube-compute/blob/main/Cargo.toml) file, and then create a release
