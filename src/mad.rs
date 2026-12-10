@@ -63,16 +63,16 @@ fn median(mut data: Vec<f32>) -> f32 {
     data.retain(|&x| !x.is_nan());
 
     // Return NaN if no valid values
-    if data.len() == 0 {
-        return std::f32::NAN;
+    if data.is_empty() {
+        return f32::NAN;
     }
 
     data.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let idx = data.len() / 2;
 
-    if data.len() % 2 == 0 {
-        return 0.5 * (data[idx] + data[idx - 1]);
+    if data.len().is_multiple_of(2) {
+        0.5 * (data[idx] + data[idx - 1])
     } else {
-        return data[idx];
+        data[idx]
     }
 }

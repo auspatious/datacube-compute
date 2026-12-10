@@ -3,7 +3,6 @@ use ndarray::{s, Array, ArrayBase, ArrayView, ArrayViewMut, Axis, Ix1, Ix2, Ix3,
 use num_traits::identities::Zero;
 
 use crate::mad;
-use rayon;
 
 pub fn geomedian<'a>(
     in_array: ArrayView<'a, f32, Ix4>,
@@ -301,7 +300,7 @@ fn geomedian_pixel(
         let mut change: f32 = 0.0;
         for band in 0..bands {
             temp_median[band] /= inv_dist_sum;
-            change += (&temp_median[band] - gm[[band]]).powi(2);
+            change += (temp_median[band] - gm[[band]]).powi(2);
             gm[[band]] = temp_median[band];
         }
 
