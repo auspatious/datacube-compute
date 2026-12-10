@@ -14,3 +14,6 @@ numpy = "0.28"
 ndarray = { version = "0.17", features = ["rayon"] }
 rayon = "1"
 num-traits = "0.2"
+
+[lints.clippy]
+too_many_arguments = "allow" # PyO3 entry points mirror the Python signatures
