@@ -4,8 +4,8 @@ use num_traits::identities::Zero;
 
 use crate::mad;
 
-pub fn geomedian<'a>(
-    in_array: ArrayView<'a, f32, Ix4>,
+pub fn geomedian(
+    in_array: ArrayView<f32, Ix4>,
     maxiters: usize,
     eps: f32,
     num_threads: usize,
@@ -29,15 +29,15 @@ pub fn geomedian<'a>(
         .unwrap();
     pool.install(|| {
         iter.into_par_iter().for_each(|(gm, in_arr, mads_arr)| {
-            geomedian_column(in_arr, gm, mads_arr, maxiters, eps, scale, offset)
-        })
+            geomedian_column(in_arr, gm, mads_arr, maxiters, eps, scale, offset);
+        });
     });
 
     (gm, mads_array)
 }
 
-fn geomedian_column<'a>(
-    in_array: ArrayView<'a, f32, Ix3>,
+fn geomedian_column(
+    in_array: ArrayView<f32, Ix3>,
     mut gm: ArrayViewMut<f32, Ix2>,
     mut mads_array: ArrayViewMut<f32, Ix2>,
     maxiters: usize,
@@ -119,17 +119,14 @@ fn get_valid_data<'a>(
             data[[idx, band]] = scale * in_array[[band, t]] + offset;
         }
 
-        idx += valid as usize;
+        idx += usize::from(valid);
     }
 
     data.slice_mut(s![0..idx, ..])
 }
 
-pub fn geomedian_int<
-    'a,
-    T: NumericTools + std::cmp::PartialEq + Clone + Copy + Zero + Sync + Send,
->(
-    in_array: ArrayView<'a, T, Ix4>,
+pub fn geomedian_int<T: NumericTools + std::cmp::PartialEq + Clone + Copy + Zero + Sync + Send>(
+    in_array: ArrayView<T, Ix4>,
     maxiters: usize,
     eps: f32,
     num_threads: usize,
@@ -154,15 +151,15 @@ pub fn geomedian_int<
         .unwrap();
     pool.install(|| {
         iter.into_par_iter().for_each(|(gm, in_arr, mads_arr)| {
-            geomedian_column_int(in_arr, gm, mads_arr, maxiters, eps, nodata, scale, offset)
-        })
+            geomedian_column_int(in_arr, gm, mads_arr, maxiters, eps, nodata, scale, offset);
+        });
     });
 
     (gm, mads_array)
 }
 
-fn geomedian_column_int<'a, T: NumericTools + std::cmp::PartialEq + Clone + Copy>(
-    in_array: ArrayView<'a, T, Ix3>,
+fn geomedian_column_int<T: NumericTools + std::cmp::PartialEq + Clone + Copy>(
+    in_array: ArrayView<T, Ix3>,
     mut gm: ArrayViewMut<T, Ix2>,
     mut mads_array: ArrayViewMut<f32, Ix2>,
     maxiters: usize,
@@ -249,7 +246,7 @@ fn get_valid_data_int<'a, T: NumericTools + Copy + std::cmp::PartialEq>(
             data[[idx, band]] = scale * NumericTools::to_f32(in_array[[band, t]]) + offset;
         }
 
-        idx += valid as usize;
+        idx += usize::from(valid);
     }
 
     data.slice_mut(s![0..idx, ..])
@@ -267,7 +264,7 @@ fn geomedian_pixel(
 
     // main loop
     for _ in 0..maxiters {
-        temp_median.iter_mut().for_each(|x| *x = 0.0);
+        temp_median.fill(0.0);
         let mut inv_dist_sum: f32 = 0.0;
 
         for t in 0..time_steps {
@@ -317,8 +314,12 @@ pub trait NumericTools {
 
 impl NumericTools for i16 {
     fn to_f32(n: i16) -> f32 {
-        n as f32
+        f32::from(n)
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "saturating cast after rounding is intended"
+    )]
     fn from_f32(n: f32) -> i16 {
         n.round() as i16
     }
@@ -326,8 +327,13 @@ impl NumericTools for i16 {
 
 impl NumericTools for u16 {
     fn to_f32(n: u16) -> f32 {
-        n as f32
+        f32::from(n)
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "saturating cast after rounding is intended"
+    )]
     fn from_f32(n: f32) -> u16 {
         n.round() as u16
     }

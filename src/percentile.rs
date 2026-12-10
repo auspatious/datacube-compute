@@ -31,7 +31,7 @@ fn percentile_chunk<T: PartialOrd + PartialEq + Zero + Clone + Copy + ValidCheck
     for (in_array, mut out_array) in iter {
         data.clear();
 
-        for x in in_array.iter() {
+        for x in &in_array {
             if x.is_valid(nodata) {
                 data.push(*x);
             }
@@ -41,11 +41,17 @@ fn percentile_chunk<T: PartialOrd + PartialEq + Zero + Clone + Copy + ValidCheck
             data.sort_by(|a, b| a.partial_cmp(b).unwrap());
 
             for (y, p) in out_array.iter_mut().zip(percentiles.iter()) {
+                #[allow(
+                    clippy::cast_possible_truncation,
+                    clippy::cast_sign_loss,
+                    clippy::cast_precision_loss,
+                    reason = "p is in [0, 1], so idx is in 0..data.len()"
+                )]
                 let idx = (*p * ((data.len() - 1) as f64)).round() as usize;
                 *y = data[idx];
             }
         } else {
-            for y in out_array.iter_mut() {
+            for y in &mut out_array {
                 *y = nodata;
             }
         }

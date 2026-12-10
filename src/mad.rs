@@ -71,7 +71,7 @@ fn median(mut data: Vec<f32>) -> f32 {
     let idx = data.len() / 2;
 
     if data.len().is_multiple_of(2) {
-        0.5 * (data[idx] + data[idx - 1])
+        f32::midpoint(data[idx - 1], data[idx])
     } else {
         data[idx]
     }
