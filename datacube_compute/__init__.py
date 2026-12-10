@@ -2,6 +2,7 @@ from collections.abc import Iterable
 from typing import Optional, Union, Tuple
 
 import numpy as np
+import numpy.typing as npt
 import xarray as xr
 
 from importlib.metadata import version, PackageNotFoundError
@@ -23,6 +24,8 @@ from .backend import (
     _percentile_uint16,
 )
 
+# TODO: Badly named. Also returns MADs. Low-level numpy function. geomedian_with_mads is the xarray/dask wrapper around this.
+GeomedianInput = npt.NDArray[np.float32 | np.int16 | np.uint16]
 
 
 def geomedian(in_array, **kwargs) -> np.ndarray:

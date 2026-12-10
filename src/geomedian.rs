@@ -1,5 +1,7 @@
-use ndarray::parallel::prelude::*;
+use ndarray::parallel::prelude::*; // ndarray is like python's numpy.ndarray. Parallel.
 use ndarray::{s, Array, ArrayBase, ArrayView, ArrayViewMut, Axis, Ix1, Ix2, Ix3, Ix4, Zip};
+// Numeric traits for generic maths.
+// In rust, a trait is a way to define shared behaviour across different types by grouping method signatures that types must implement. Like an interface in other languages.
 use num_traits::identities::Zero;
 
 use crate::mad;
@@ -38,8 +40,9 @@ pub fn geomedian<'a>(
     (gm, mads_array)
 }
 
-fn geomedian_column<'a>(
-    in_array: ArrayView<'a, f32, Ix3>,
+// TODO: geomedian_column and geomedian_column_int are basically the same. Refactor?
+fn geomedian_column(
+    in_array: ArrayView<f32, Ix3>,
     mut gm: ArrayViewMut<f32, Ix2>,
     mut mads_array: ArrayViewMut<f32, Ix2>,
     maxiters: usize,
@@ -98,6 +101,7 @@ fn geomedian_column<'a>(
     }
 }
 
+// TODO: get_valid_data and get_valid_data_int are basically the same. Refactor?
 fn get_valid_data<'a>(
     in_array: ArrayView<f32, Ix2>,
     data: &'a mut Array<f32, Ix2>,
@@ -290,7 +294,8 @@ fn geomedian_pixel(
             }
         }
 
-        // all observations coincide with gm (e.g. a single observation): gm is already the answer
+        // All observations coincide with gm (e.g. a single observation): gm is already the answer
+        // Prevents a divide by 0 issue returning NaN for a single observation
         if inv_dist_sum == 0.0 {
             break;
         }
