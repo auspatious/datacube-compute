@@ -1,7 +1,12 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
+import xarray as xr
 
-from datacube_compute import geomedian
+from datacube_compute import geomedian, geomedian_block_processor
+
+FIJI_ZARR_PATH = Path(__file__).parent / "data" / "fiji_s2_128x128.zarr"
 
 
 @pytest.fixture(scope="module")
@@ -122,3 +127,86 @@ def test_benchmark_realistic_u16_parallel(benchmark, realistic_u16):
         nodata=0,
         scale=1.0 / 10_000.0,
     )
+
+
+@pytest.fixture(scope="module")
+def fiji_ds():
+    """Real Sentinel-2 12-band uint16 Fiji 128x128x71 Zarr v3 fixture."""
+    return xr.open_zarr(
+        FIJI_ZARR_PATH, chunks=None, consolidated=False, mask_and_scale=False
+    ).load()
+
+
+@pytest.fixture(scope="module")
+def fiji_arr(fiji_ds):
+    return np.ascontiguousarray(
+        fiji_ds.to_array(dim="band").transpose("y", "x", "band", "time").data
+    )
+
+
+def test_benchmark_fiji_block_processor(benchmark, fiji_ds):
+    benchmark(
+        geomedian_block_processor,
+        fiji_ds,
+        nodata=0,
+        scale=0.0001,
+        offset=0.0,
+        eps=1e-4,
+        maxiters=100,
+        num_threads=1,
+    )
+
+
+def test_benchmark_fiji_block_processor_parallel(benchmark, fiji_ds):
+    benchmark(
+        geomedian_block_processor,
+        fiji_ds,
+        nodata=0,
+        scale=0.0001,
+        offset=0.0,
+        eps=1e-4,
+        maxiters=100,
+        num_threads=4,
+    )
+
+
+def test_benchmark_fiji_contiguous(benchmark, fiji_arr):
+    benchmark(
+        geomedian,
+        fiji_arr,
+        nodata=0,
+        scale=0.0001,
+        offset=0.0,
+        eps=1e-4,
+        maxiters=100,
+        num_threads=1,
+    )
+
+
+def test_benchmark_fiji_contiguous_parallel(benchmark, fiji_arr):
+    benchmark(
+        geomedian,
+        fiji_arr,
+        nodata=0,
+        scale=0.0001,
+        offset=0.0,
+        eps=1e-4,
+        maxiters=100,
+        num_threads=4,
+    )
+
+
+def test_fiji_block_processor_matches_geomedian(fiji_ds, fiji_arr):
+    kw = dict(nodata=0, scale=0.0001, offset=0.0, eps=1e-4, maxiters=100, num_threads=4)
+    res_ds = geomedian_block_processor(fiji_ds, **kw)
+    gm, mads = geomedian(fiji_arr, **kw)
+
+    for i, name in enumerate(fiji_ds.data_vars):
+        np.testing.assert_array_equal(res_ds[name].data, gm[:, :, i])
+        assert res_ds[name].attrs["nodata"] == 0
+
+    np.testing.assert_array_equal(res_ds["emad"].data, mads[:, :, 0])
+    np.testing.assert_array_equal(res_ds["smad"].data, mads[:, :, 1])
+    np.testing.assert_array_equal(res_ds["bcmad"].data, mads[:, :, 2])
+    expected_count = np.all(fiji_arr != 0, axis=2).sum(axis=2).astype(np.uint16)
+    np.testing.assert_array_equal(res_ds["count"].data, expected_count)

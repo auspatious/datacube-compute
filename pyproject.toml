@@ -39,7 +39,8 @@ dev = [
     "pytest",
     "pytest-benchmark",
     "mkdocstrings-python",
-    "zensical"
+    "zensical",
+    "zarr>=3"
 ]
 
 [tool.maturin]
