@@ -26,7 +26,6 @@ jobs:
         with:
           # all interpreters maturin builds for (-i below); last one is the default
           python-version: |
-            3.10
             3.11
             3.12
             3.14
@@ -60,7 +59,7 @@ jobs:
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           maturin-version: v1.16.0
-          args: --release --out dist -i 3.10 -i 3.11 -i 3.12 -i 3.13 -i 3.14
+          args: --release --out dist -i 3.11 -i 3.12 -i 3.13 -i 3.14
           manylinux: auto
 
       - name: Install built wheel and test dependencies
