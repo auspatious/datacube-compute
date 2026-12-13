@@ -13,6 +13,9 @@ except PackageNotFoundError:
 
 from .backend import (
     _geomedian,
+    _geomedian_bands,
+    _geomedian_bands_int16,
+    _geomedian_bands_uint16,
     _geomedian_int16,
     _geomedian_uint16,
     _percentile_f32,
@@ -175,7 +178,9 @@ def geomedian_block_processor(
     Raises:
         ValueError: If multiple nodata values are found in input data variables.
     """
-    array = input.to_array(dim="band").transpose("y", "x", "band", dim)
+    band_names = list(input.data_vars)
+    if not band_names:
+        raise ValueError("Input dataset must contain at least one data variable.")
 
     if nodata is None:
         nodata = input.attrs.get("nodata", None)
@@ -203,38 +208,44 @@ def geomedian_block_processor(
         else:
             nodata = 0
 
-    gm_data, mads = geomedian(
-        array.data,
-        nodata=nodata,
-        num_threads=num_threads,
-        eps=eps,
-        maxiters=maxiters,
-        scale=scale,
-        offset=offset,
+    band_arrays = [input[name].transpose(dim, "y", "x").data for name in band_names]
+    dtype = band_arrays[0].dtype
+
+    if dtype == np.float32:
+        gm_data, mads, count_good = _geomedian_bands(
+            band_arrays, maxiters, eps, num_threads, scale, offset
+        )
+    elif dtype == np.int16:
+        gm_data, mads, count_good = _geomedian_bands_int16(
+            band_arrays, maxiters, eps, num_threads, int(nodata), scale, offset
+        )
+    elif dtype == np.uint16:
+        gm_data, mads, count_good = _geomedian_bands_uint16(
+            band_arrays, maxiters, eps, num_threads, int(nodata), scale, offset
+        )
+    else:
+        raise TypeError(
+            (
+                "input: expected dtype to be one of "
+                f"{{np.float32}}, {{np.int16}}, {{np.uint16}}, found {dtype}."
+            )
+        )
+
+    dims_2d = ("y", "x")
+    coords = {"y": input.coords["y"], "x": input.coords["x"]}
+    result = xr.Dataset(
+        {
+            name: xr.DataArray(data=gm_data[:, :, i], dims=dims_2d, coords=coords)
+            for i, name in enumerate(band_names)
+        },
+        coords=coords,
+        attrs=input.attrs,
     )
 
-    dims = ("y", "x", "band")
-    coords = {k: array.coords[k] for k in dims}
-    result = xr.DataArray(
-        data=gm_data, dims=dims, coords=coords, attrs=array.attrs
-    ).to_dataset("band")
-
-    emad = mads[:, :, 0]
-    smad = mads[:, :, 1]
-    bcmad = mads[:, :, 2]
-
-    result["emad"] = xr.DataArray(data=emad, dims=dims[:2], coords=result.coords)
-    result["smad"] = xr.DataArray(data=smad, dims=dims[:2], coords=result.coords)
-    result["bcmad"] = xr.DataArray(data=bcmad, dims=dims[:2], coords=result.coords)
-
-    if np.isnan(nodata):
-        count_good = np.all(~np.isnan(array.data), axis=2).sum(axis=2)
-    else:
-        count_good = np.all(array.data != nodata, axis=2).sum(axis=2)
-
-    result["count"] = xr.DataArray(
-        data=count_good, dims=dims[:2], coords=result.coords
-    ).astype("uint16")
+    result["emad"] = xr.DataArray(data=mads[:, :, 0], dims=dims_2d, coords=result.coords)
+    result["smad"] = xr.DataArray(data=mads[:, :, 1], dims=dims_2d, coords=result.coords)
+    result["bcmad"] = xr.DataArray(data=mads[:, :, 2], dims=dims_2d, coords=result.coords)
+    result["count"] = xr.DataArray(data=count_good, dims=dims_2d, coords=result.coords)
 
     # This is required to ensure that nodata is set per-band
     for band_name in result.data_vars:

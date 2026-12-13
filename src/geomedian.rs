@@ -2,11 +2,13 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use ndarray::parallel::prelude::*;
-use ndarray::{Array, ArrayBase, ArrayView, ArrayViewMut, Axis, Ix2, Ix3, Ix4, Zip};
+use ndarray::{s, Array, ArrayBase, ArrayView, ArrayViewMut, Axis, Ix1, Ix2, Ix3, Ix4, Zip};
 use num_traits::identities::Zero;
 
 use crate::mad;
 use rayon;
+
+const TILE_X: usize = 64;
 
 static THREAD_POOLS: OnceLock<Mutex<HashMap<usize, Arc<rayon::ThreadPool>>>> = OnceLock::new();
 
@@ -29,7 +31,6 @@ fn get_thread_pool(num_threads: usize) -> Arc<rayon::ThreadPool> {
 struct PixelScratch {
     /// Contiguous SoA buffer of valid scaled observations shaped `[bands, valid_t]`.
     data: Vec<f32>,
-    valid_mask: Vec<u8>,
     valid_indices: Vec<usize>,
     dists: Vec<f32>,
     gm_buf: Vec<f32>,
@@ -41,12 +42,27 @@ impl PixelScratch {
     fn new(bands: usize, time_steps: usize) -> Self {
         Self {
             data: vec![0.0; bands * time_steps],
-            valid_mask: vec![0; time_steps],
             valid_indices: Vec::with_capacity(time_steps),
             dists: vec![0.0; time_steps],
             gm_buf: vec![0.0; bands],
             t_buf: vec![0.0; bands],
             mad: mad::MadScratch::new(time_steps),
+        }
+    }
+}
+
+struct BandTileScratch<T: NumericTools> {
+    pixel: PixelScratch,
+    tile_buf: Vec<T>,
+    any_valid_t: Vec<u8>,
+}
+
+impl<T: NumericTools> BandTileScratch<T> {
+    fn new(bands: usize, time_steps: usize) -> Self {
+        Self {
+            pixel: PixelScratch::new(bands, time_steps),
+            tile_buf: vec![T::zero(); TILE_X * bands * time_steps],
+            any_valid_t: vec![0; time_steps],
         }
     }
 }
@@ -72,6 +88,29 @@ pub fn geomedian_int<'a, T: NumericTools>(
     offset: f32,
 ) -> (Array<T, Ix3>, Array<f32, Ix3>) {
     geomedian_generic(in_array, maxiters, eps, num_threads, nodata, scale, offset)
+}
+
+pub fn geomedian_bands<'a>(
+    bands_in: &[ArrayView<'a, f32, Ix3>],
+    maxiters: usize,
+    eps: f32,
+    num_threads: usize,
+    scale: f32,
+    offset: f32,
+) -> (Array<f32, Ix3>, Array<f32, Ix3>, Array<u16, Ix2>) {
+    geomedian_bands_generic(bands_in, maxiters, eps, num_threads, f32::NAN, scale, offset)
+}
+
+pub fn geomedian_bands_int<'a, T: NumericTools>(
+    bands_in: &[ArrayView<'a, T, Ix3>],
+    maxiters: usize,
+    eps: f32,
+    num_threads: usize,
+    nodata: T,
+    scale: f32,
+    offset: f32,
+) -> (Array<T, Ix3>, Array<f32, Ix3>, Array<u16, Ix2>) {
+    geomedian_bands_generic(bands_in, maxiters, eps, num_threads, nodata, scale, offset)
 }
 
 fn geomedian_generic<'a, T: NumericTools>(
@@ -119,6 +158,167 @@ fn geomedian_generic<'a, T: NumericTools>(
     (gm, mads_array)
 }
 
+fn geomedian_bands_generic<'a, T: NumericTools>(
+    bands_in: &[ArrayView<'a, T, Ix3>],
+    maxiters: usize,
+    eps: f32,
+    num_threads: usize,
+    nodata: T,
+    scale: f32,
+    offset: f32,
+) -> (Array<T, Ix3>, Array<f32, Ix3>, Array<u16, Ix2>) {
+    assert!(!bands_in.is_empty(), "bands_in must not be empty");
+    let bands = bands_in.len();
+    let shape0 = bands_in[0].shape();
+    let time_steps = shape0[0];
+    let rows = shape0[1];
+    let columns = shape0[2];
+
+    for band in bands_in {
+        assert_eq!(band.shape(), [time_steps, rows, columns]);
+    }
+
+    let mut gm: Array<T, Ix3> = ArrayBase::zeros([rows, columns, bands]);
+    let mut mads_array: Array<f32, Ix3> = ArrayBase::zeros([rows, columns, 3]);
+    let mut count_array: Array<u16, Ix2> = ArrayBase::zeros([rows, columns]);
+
+    let iter = Zip::indexed(gm.axis_iter_mut(Axis(0)))
+        .and(mads_array.axis_iter_mut(Axis(0)))
+        .and(count_array.axis_iter_mut(Axis(0)));
+
+    if num_threads <= 1 {
+        let mut scratch = BandTileScratch::<T>::new(bands, time_steps);
+        iter.for_each(|row, gm_row, mads_row, count_row| {
+            geomedian_row_bands(
+                row,
+                bands_in,
+                gm_row,
+                mads_row,
+                count_row,
+                maxiters,
+                eps,
+                nodata,
+                scale,
+                offset,
+                &mut scratch,
+            )
+        });
+    } else {
+        let pool = get_thread_pool(num_threads);
+        pool.install(|| {
+            iter.into_par_iter().for_each_init(
+                || BandTileScratch::<T>::new(bands, time_steps),
+                |scratch, (row, gm_row, mads_row, count_row)| {
+                    geomedian_row_bands(
+                        row, bands_in, gm_row, mads_row, count_row, maxiters, eps, nodata, scale,
+                        offset, scratch,
+                    )
+                },
+            )
+        });
+    }
+
+    (gm, mads_array, count_array)
+}
+
+fn geomedian_row_bands<'a, T: NumericTools>(
+    row: usize,
+    bands_in: &[ArrayView<'a, T, Ix3>],
+    mut gm_row: ArrayViewMut<T, Ix2>,
+    mut mads_row: ArrayViewMut<f32, Ix2>,
+    mut count_row: ArrayViewMut<u16, Ix1>,
+    maxiters: usize,
+    eps: f32,
+    nodata: T,
+    scale: f32,
+    offset: f32,
+    scratch: &mut BandTileScratch<T>,
+) {
+    let bands = bands_in.len();
+    let time_steps = bands_in[0].shape()[0];
+    let columns = bands_in[0].shape()[2];
+
+    let identity_transform = scale == 1.0 && offset == 0.0;
+    let zero_offset = offset == 0.0 && scale > 0.0;
+    let inv_scale = 1.0 / scale;
+
+    let mut x0 = 0;
+    while x0 < columns {
+        let tx = (columns - x0).min(TILE_X);
+        let x1 = x0 + tx;
+
+        scratch.any_valid_t[..time_steps].fill(0);
+
+        // Copy band 0 first so masked timesteps skip bands 1..bands completely.
+        let band0 = &bands_in[0];
+        for t in 0..time_steps {
+            let row_view = band0.slice(s![t, row, x0..x1]);
+            let mut any = 0u8;
+            if let Some(src) = row_view.as_slice() {
+                for x_local in 0..tx {
+                    let v = src[x_local];
+                    scratch.tile_buf[x_local * bands * time_steps + t] = v;
+                    any |= v.is_valid(nodata) as u8;
+                }
+            } else {
+                for x_local in 0..tx {
+                    let v = band0[[t, row, x0 + x_local]];
+                    scratch.tile_buf[x_local * bands * time_steps + t] = v;
+                    any |= v.is_valid(nodata) as u8;
+                }
+            }
+            scratch.any_valid_t[t] = any;
+        }
+
+        for b in 1..bands {
+            let band = &bands_in[b];
+            for t in 0..time_steps {
+                if scratch.any_valid_t[t] == 0 {
+                    continue;
+                }
+                let row_view = band.slice(s![t, row, x0..x1]);
+                let band_offset = b * time_steps + t;
+                if let Some(src) = row_view.as_slice() {
+                    for x_local in 0..tx {
+                        scratch.tile_buf[x_local * bands * time_steps + band_offset] = src[x_local];
+                    }
+                } else {
+                    for x_local in 0..tx {
+                        scratch.tile_buf[x_local * bands * time_steps + band_offset] =
+                            band[[t, row, x0 + x_local]];
+                    }
+                }
+            }
+        }
+
+        let px_stride = bands * time_steps;
+        for x_local in 0..tx {
+            let col = x0 + x_local;
+            let px_slice = &scratch.tile_buf[x_local * px_stride..(x_local + 1) * px_stride];
+            let px = ArrayView::from_shape((bands, time_steps), px_slice).unwrap();
+            let gm_px = gm_row.index_axis_mut(Axis(0), col);
+            let mads_px = mads_row.index_axis_mut(Axis(0), col);
+            let n = process_pixel(
+                px,
+                gm_px,
+                mads_px,
+                maxiters,
+                eps,
+                nodata,
+                scale,
+                offset,
+                identity_transform,
+                zero_offset,
+                inv_scale,
+                &mut scratch.pixel,
+            );
+            count_row[[col]] = n;
+        }
+
+        x0 = x1;
+    }
+}
+
 fn geomedian_column_generic<'a, T: NumericTools>(
     in_array: ArrayView<'a, T, Ix3>,
     mut gm: ArrayViewMut<T, Ix2>,
@@ -130,83 +330,113 @@ fn geomedian_column_generic<'a, T: NumericTools>(
     offset: f32,
     scratch: &mut PixelScratch,
 ) {
-    let shape = in_array.shape();
-    let columns = shape[0];
-    let bands = shape[1];
-
+    let columns = in_array.shape()[0];
     let identity_transform = scale == 1.0 && offset == 0.0;
     let zero_offset = offset == 0.0 && scale > 0.0;
     let inv_scale = 1.0 / scale;
 
     for column in 0..columns {
         let px = in_array.index_axis(Axis(0), column);
-        let mut gm_px = gm.index_axis_mut(Axis(0), column);
-        let mut mads_px = mads_array.index_axis_mut(Axis(0), column);
+        let gm_px = gm.index_axis_mut(Axis(0), column);
+        let mads_px = mads_array.index_axis_mut(Axis(0), column);
+        process_pixel(
+            px,
+            gm_px,
+            mads_px,
+            maxiters,
+            eps,
+            nodata,
+            scale,
+            offset,
+            identity_transform,
+            zero_offset,
+            inv_scale,
+            scratch,
+        );
+    }
+}
 
-        let n = extract_valid_soa(px, nodata, scale, offset, scratch);
-        if n == 0 {
-            gm_px.fill(nodata);
-            mads_px.fill(f32::NAN);
-            continue;
-        }
+#[inline]
+#[allow(clippy::too_many_arguments)]
+fn process_pixel<T: NumericTools>(
+    px: ArrayView<T, Ix2>,
+    mut gm_px: ArrayViewMut<T, Ix1>,
+    mut mads_px: ArrayViewMut<f32, Ix1>,
+    maxiters: usize,
+    eps: f32,
+    nodata: T,
+    scale: f32,
+    offset: f32,
+    identity_transform: bool,
+    zero_offset: bool,
+    inv_scale: f32,
+    scratch: &mut PixelScratch,
+) -> u16 {
+    let bands = px.shape()[0];
+    let n = extract_valid_soa(px, nodata, scale, offset, scratch);
+    if n == 0 {
+        gm_px.fill(nodata);
+        mads_px.fill(f32::NAN);
+        return 0;
+    }
 
-        let data_len = bands * n;
-        if n > 1 {
-            geomedian_pixel_soa(
-                &scratch.data[..data_len],
-                bands,
-                n,
-                &mut scratch.gm_buf[..bands],
-                &mut scratch.dists[..n],
-                &mut scratch.t_buf[..bands],
-                maxiters,
-                eps,
-            );
-        }
-
-        let emad_scale = if identity_transform {
-            for band in 0..bands {
-                gm_px[[band]] = T::from_f32(scratch.gm_buf[band]);
-            }
-            1.0
-        } else if zero_offset {
-            // Leave `data` and `gm_buf` scaled; `smad` and `bcmad` are scale-invariant,
-            // and `emad` only needs scalar rescaling by `inv_scale`.
-            for band in 0..bands {
-                gm_px[[band]] = T::from_f32(inv_scale * scratch.gm_buf[band]);
-            }
-            inv_scale
-        } else {
-            for band in 0..bands {
-                let val = inv_scale * (scratch.gm_buf[band] - offset);
-                scratch.gm_buf[band] = val;
-                gm_px[[band]] = T::from_f32(val);
-            }
-            if n > 1 {
-                for x in &mut scratch.data[..data_len] {
-                    *x = inv_scale * (*x - offset);
-                }
-            }
-            1.0
-        };
-
-        if n == 1 {
-            mads_px.fill(f32::NAN);
-            continue;
-        }
-
-        let mads = mad::all_mads_soa(
+    let data_len = bands * n;
+    if n > 1 {
+        geomedian_pixel_soa(
             &scratch.data[..data_len],
             bands,
             n,
-            &scratch.gm_buf[..bands],
-            emad_scale,
-            &mut scratch.mad,
+            &mut scratch.gm_buf[..bands],
+            &mut scratch.dists[..n],
+            &mut scratch.t_buf[..bands],
+            maxiters,
+            eps,
         );
-        mads_px[[0]] = mads[0];
-        mads_px[[1]] = mads[1];
-        mads_px[[2]] = mads[2];
     }
+
+    let emad_scale = if identity_transform {
+        for band in 0..bands {
+            gm_px[[band]] = T::from_f32(scratch.gm_buf[band]);
+        }
+        1.0
+    } else if zero_offset {
+        // Leave `data` and `gm_buf` scaled; `smad` and `bcmad` are scale-invariant,
+        // and `emad` only needs scalar rescaling by `inv_scale`.
+        for band in 0..bands {
+            gm_px[[band]] = T::from_f32(inv_scale * scratch.gm_buf[band]);
+        }
+        inv_scale
+    } else {
+        for band in 0..bands {
+            let val = inv_scale * (scratch.gm_buf[band] - offset);
+            scratch.gm_buf[band] = val;
+            gm_px[[band]] = T::from_f32(val);
+        }
+        if n > 1 {
+            for x in &mut scratch.data[..data_len] {
+                *x = inv_scale * (*x - offset);
+            }
+        }
+        1.0
+    };
+
+    if n == 1 {
+        mads_px.fill(f32::NAN);
+        return 1;
+    }
+
+    let mads = mad::all_mads_soa(
+        &scratch.data[..data_len],
+        bands,
+        n,
+        &scratch.gm_buf[..bands],
+        emad_scale,
+        &mut scratch.mad,
+    );
+    mads_px[[0]] = mads[0];
+    mads_px[[1]] = mads[1];
+    mads_px[[2]] = mads[2];
+    n as u16
 }
 
 /// 4-way independent accumulators break float dependency chains so LLVM emits SIMD reductions.
@@ -259,36 +489,45 @@ fn extract_valid_soa<T: NumericTools>(
 ) -> usize {
     let bands = px.shape()[0];
     let time_steps = px.shape()[1];
+    if bands == 0 || time_steps == 0 {
+        return 0;
+    }
 
-    scratch.valid_mask[..time_steps].fill(1);
-    for b in 0..bands {
-        let band_view = px.index_axis(Axis(0), b);
-        if let Some(band_slice) = band_view.as_slice() {
-            for (m, &v) in scratch.valid_mask[..time_steps]
-                .iter_mut()
-                .zip(band_slice.iter())
-            {
-                *m &= v.is_valid(nodata) as u8;
+    // Seed valid_indices from band 0 so masked timesteps avoid touching bands 1..bands.
+    scratch.valid_indices.clear();
+    let band0 = px.index_axis(Axis(0), 0);
+    if let Some(src0) = band0.as_slice() {
+        for (t, &v) in src0.iter().enumerate() {
+            if v.is_valid(nodata) {
+                scratch.valid_indices.push(t);
             }
-        } else {
-            for t in 0..time_steps {
-                scratch.valid_mask[t] &= px[[b, t]].is_valid(nodata) as u8;
+        }
+    } else {
+        for t in 0..time_steps {
+            if px[[0, t]].is_valid(nodata) {
+                scratch.valid_indices.push(t);
             }
         }
     }
+    if scratch.valid_indices.is_empty() {
+        return 0;
+    }
 
-    scratch.valid_indices.clear();
-    for (t, &m) in scratch.valid_mask[..time_steps].iter().enumerate() {
-        if m != 0 {
-            scratch.valid_indices.push(t);
+    for b in 1..bands {
+        let band_view = px.index_axis(Axis(0), b);
+        if let Some(src) = band_view.as_slice() {
+            scratch.valid_indices.retain(|&t| src[t].is_valid(nodata));
+        } else {
+            scratch
+                .valid_indices
+                .retain(|&t| px[[b, t]].is_valid(nodata));
+        }
+        if scratch.valid_indices.is_empty() {
+            return 0;
         }
     }
 
     let n = scratch.valid_indices.len();
-    if n == 0 {
-        return 0;
-    }
-
     let identity = scale == 1.0 && offset == 0.0;
     let inv_n = 1.0 / (n as f32);
 

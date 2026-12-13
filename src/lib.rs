@@ -1,5 +1,6 @@
 use numpy::{
-    PyArray2, PyArray3, PyReadonlyArray1, PyReadonlyArray2, PyReadonlyArray4, ToPyArray,
+    PyArray2, PyArray3, PyReadonlyArray1, PyReadonlyArray2, PyReadonlyArray3, PyReadonlyArray4,
+    ToPyArray,
 };
 use pyo3::prelude::*;
 
@@ -58,6 +59,71 @@ fn _geomedian_uint16<'py>(
         geomedian::geomedian_int(in_array, maxiters, eps, num_threads, nodata, scale, offset)
     });
     (gm.to_pyarray(py), mads.to_pyarray(py))
+}
+
+#[pyfunction]
+fn _geomedian_bands<'py>(
+    py: Python<'py>,
+    bands: Vec<PyReadonlyArray3<'py, f32>>,
+    maxiters: usize,
+    eps: f32,
+    num_threads: usize,
+    scale: f32,
+    offset: f32,
+) -> (
+    Bound<'py, PyArray3<f32>>,
+    Bound<'py, PyArray3<f32>>,
+    Bound<'py, PyArray2<u16>>,
+) {
+    let views: Vec<_> = bands.iter().map(|b| b.as_array()).collect();
+    let (gm, mads, count) = py.detach(|| {
+        geomedian::geomedian_bands(&views, maxiters, eps, num_threads, scale, offset)
+    });
+    (gm.to_pyarray(py), mads.to_pyarray(py), count.to_pyarray(py))
+}
+
+#[pyfunction]
+fn _geomedian_bands_int16<'py>(
+    py: Python<'py>,
+    bands: Vec<PyReadonlyArray3<'py, i16>>,
+    maxiters: usize,
+    eps: f32,
+    num_threads: usize,
+    nodata: i16,
+    scale: f32,
+    offset: f32,
+) -> (
+    Bound<'py, PyArray3<i16>>,
+    Bound<'py, PyArray3<f32>>,
+    Bound<'py, PyArray2<u16>>,
+) {
+    let views: Vec<_> = bands.iter().map(|b| b.as_array()).collect();
+    let (gm, mads, count) = py.detach(|| {
+        geomedian::geomedian_bands_int(&views, maxiters, eps, num_threads, nodata, scale, offset)
+    });
+    (gm.to_pyarray(py), mads.to_pyarray(py), count.to_pyarray(py))
+}
+
+#[pyfunction]
+fn _geomedian_bands_uint16<'py>(
+    py: Python<'py>,
+    bands: Vec<PyReadonlyArray3<'py, u16>>,
+    maxiters: usize,
+    eps: f32,
+    num_threads: usize,
+    nodata: u16,
+    scale: f32,
+    offset: f32,
+) -> (
+    Bound<'py, PyArray3<u16>>,
+    Bound<'py, PyArray3<f32>>,
+    Bound<'py, PyArray2<u16>>,
+) {
+    let views: Vec<_> = bands.iter().map(|b| b.as_array()).collect();
+    let (gm, mads, count) = py.detach(|| {
+        geomedian::geomedian_bands_int(&views, maxiters, eps, num_threads, nodata, scale, offset)
+    });
+    (gm.to_pyarray(py), mads.to_pyarray(py), count.to_pyarray(py))
 }
 
 #[pyfunction]
@@ -141,6 +207,9 @@ fn backend(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_geomedian, m)?)?;
     m.add_function(wrap_pyfunction!(_geomedian_int16, m)?)?;
     m.add_function(wrap_pyfunction!(_geomedian_uint16, m)?)?;
+    m.add_function(wrap_pyfunction!(_geomedian_bands, m)?)?;
+    m.add_function(wrap_pyfunction!(_geomedian_bands_int16, m)?)?;
+    m.add_function(wrap_pyfunction!(_geomedian_bands_uint16, m)?)?;
     m.add_function(wrap_pyfunction!(_percentile_uint16, m)?)?;
     m.add_function(wrap_pyfunction!(_percentile_int16, m)?)?;
     m.add_function(wrap_pyfunction!(_percentile_uint8, m)?)?;
