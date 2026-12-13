@@ -49,14 +49,6 @@ pub fn all_mads_soa(
     let g0 = gm[0];
     let mut norm_1_sq = g0 * g0;
     let row0 = &data[0..n];
-    assert!(
-        row0.len() == n
-            && e_sq.len() == n
-            && dot.len() == n
-            && norm2_sq.len() == n
-            && bc_num.len() == n
-            && bc_den.len() == n
-    );
 
     for t in 0..n {
         let x = row0[t];
@@ -72,7 +64,6 @@ pub fn all_mads_soa(
         let gb = gm[b];
         norm_1_sq += gb * gb;
         let row = &data[b * n..(b + 1) * n];
-        assert!(row.len() == n);
 
         for t in 0..n {
             let x = row[t];
