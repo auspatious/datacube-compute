@@ -4,18 +4,24 @@ A library with fast implementations of algorithms for processing satellite image
 
 ## Install
 
-First install rust if not already installed:
+```bash
+pip install datacube-compute
+```
 
-``` bash
+### From source
+
+First install Rust if not already installed:
+
+```bash
 curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain stable -y
 export PATH="$HOME/.cargo/bin:$PATH"
 ```
 
-Then clone the repo and use pip to install the package:
+Then clone the repo and install locally:
 
-``` bash
+```bash
 git clone https://github.com/auspatious/datacube-compute.git
-pip install datacube-compute
+pip install ./datacube-compute
 ```
 
 ## Tests
@@ -31,8 +37,7 @@ pytest
 
 ## Versioning
 
-To release a new version, update the [Cargo.toml](https://github.com/auspatious/datacube-compute/blob/main/Cargo.toml) file, and then create a release
-on GitHub with the same version number.
+Create a GitHub Release with a SemVer tag (`X.Y.Z` or `vX.Y.Z`). The release workflow automatically stamps `Cargo.toml` with the tag version, builds wheels + sdist, and publishes them to both GitHub Releases and PyPI.
 
 ## References
 

@@ -6,11 +6,33 @@ build-backend = "maturin"
 name = "datacube-compute"
 dynamic = ["version"]
 description = "Miscellaneous Algorithmic helper methods"
+readme = "README.md"
 authors = [{ name = "Open Data Cube" }]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = ["numpy", "xarray"]
+keywords = ["geomedian", "earth-observation", "satellite", "xarray", "opendatacube", "mad"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+
+[project.urls]
+Homepage = "https://github.com/auspatious/datacube-compute"
+Repository = "https://github.com/auspatious/datacube-compute"
+Documentation = "https://auspatious.github.io/datacube-compute/"
+Issues = "https://github.com/auspatious/datacube-compute/issues"
 
 [dependency-groups]
 dev = [
