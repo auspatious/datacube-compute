@@ -14,3 +14,7 @@ numpy = "0.28"
 ndarray = { version = "0.17", features = ["rayon"] }
 rayon = "1"
 num-traits = "0.2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

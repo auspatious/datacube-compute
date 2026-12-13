@@ -16,3 +16,6 @@ datacube_compute/_version.py
 
 # Zensical build artifacts
 /site
+
+# Local pytest-benchmark baselines
+.benchmarks

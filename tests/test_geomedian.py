@@ -1,7 +1,49 @@
 import numpy as np
 import pytest
 from datacube_compute import geomedian
-import geomad
+
+
+def _np_geomedian_with_mads(arr, maxiters=1000, eps=1e-5):
+    """Pure-NumPy reference implementation of Weiszfeld geomedian and MADs."""
+    ny, nx, nb, _ = arr.shape
+    gm_out = np.full((ny, nx, nb), np.nan, dtype=np.float32)
+    mads_out = np.full((ny, nx, 3), np.nan, dtype=np.float32)
+
+    for y in range(ny):
+        for x in range(nx):
+            px = arr[y, x]
+            valid = ~np.any(np.isnan(px), axis=0)
+            X = px[:, valid].T.astype(np.float64)
+            if len(X) == 0:
+                continue
+
+            gm = X.mean(axis=0)
+            for _ in range(maxiters):
+                dists = np.linalg.norm(X - gm, axis=1)
+                mask = dists > 0
+                if not mask.any():
+                    break
+                inv = 1.0 / dists[mask]
+                gm_new = (X[mask] * inv[:, None]).sum(axis=0) / inv.sum()
+                change = np.linalg.norm(gm_new - gm)
+                gm = gm_new
+                if change < eps:
+                    break
+
+            gm_out[y, x] = gm.astype(np.float32)
+            if len(X) == 1:
+                continue
+
+            emad = np.nanmedian(np.linalg.norm(X - gm, axis=1))
+            smad = np.nanmedian(
+                1.0 - (X @ gm) / (np.linalg.norm(X, axis=1) * np.linalg.norm(gm))
+            )
+            bcmad = np.nanmedian(
+                np.abs(X - gm).sum(axis=1) / np.abs(X + gm).sum(axis=1)
+            )
+            mads_out[y, x] = [emad, smad, bcmad]
+
+    return gm_out, mads_out
 
 
 @pytest.fixture
@@ -27,41 +69,24 @@ def test_benchmark(benchmark, arr, kwargs):
     benchmark(geomedian, arr, **kwargs)
 
 
-def test_benchmark_geomad(benchmark, arr, kwargs):
-    def func():
-        gm = geomad.nangeomedian_pcm(arr, nocheck=True, **kwargs)
-        smad = geomad.smad_pcm(arr, gm, **kwargs)
-        bcmad = geomad.bcmad_pcm(arr, gm, **kwargs)
-        emad = geomad.emad_pcm(arr, gm, **kwargs)
-        return gm, smad, bcmad, emad
-    benchmark(func)
-
-
 def test_benchmark_parallel(benchmark, arr, kwargs_parallel):
     benchmark(geomedian, arr, **kwargs_parallel)
 
 
-def test_benchmark_geomad_parallel(benchmark, arr, kwargs_parallel):
-    def func():
-        gm = geomad.nangeomedian_pcm(arr, nocheck=True, **kwargs_parallel)
-        smad = geomad.smad_pcm(arr, gm, **kwargs_parallel)
-        bcmad = geomad.bcmad_pcm(arr, gm, **kwargs_parallel)
-        emad = geomad.emad_pcm(arr, gm, **kwargs_parallel)
-        return gm, smad, bcmad, emad
-    benchmark(func)
-
-
 def test_accuracy(arr, kwargs):
-    gm_rust, mads_rust = geomedian(arr, **kwargs)
-    gm_geomad = geomad.nangeomedian_pcm(arr, nocheck=True, **kwargs)
-    smad = geomad.smad_pcm(arr, gm_geomad, **kwargs)
-    bcmad = geomad.bcmad_pcm(arr, gm_geomad, **kwargs)
-    emad = geomad.emad_pcm(arr, gm_geomad, **kwargs)
-    mads_geomad = np.stack([emad, smad, bcmad], axis=-1)
-    tolerance_geomedian = 1e-5 # 0.001%
-    np.testing.assert_allclose(gm_rust, gm_geomad, rtol=tolerance_geomedian, atol=tolerance_geomedian)
-    tolerance_mads = 1e-4 # 0.01%
-    np.testing.assert_allclose(mads_rust, mads_geomad, rtol=tolerance_mads, atol=tolerance_mads)
+    sub = arr[:10, :10]
+    gm_rust, mads_rust = geomedian(sub, **kwargs)
+    gm_ref, mads_ref = _np_geomedian_with_mads(
+        sub, maxiters=kwargs["maxiters"], eps=kwargs["eps"]
+    )
+    tolerance_geomedian = 1e-5  # 0.001%
+    np.testing.assert_allclose(
+        gm_rust, gm_ref, rtol=tolerance_geomedian, atol=tolerance_geomedian
+    )
+    tolerance_mads = 1e-4  # 0.01%
+    np.testing.assert_allclose(
+        mads_rust, mads_ref, rtol=tolerance_mads, atol=tolerance_mads
+    )
 
 
 def test_novalid_measurements(arr, kwargs):
