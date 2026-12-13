@@ -147,3 +147,30 @@ def test_single_observation(arr, kwargs):
     mads_2[1, 2, :] = mads_1[1, 2, :]
     assert (gm_1 == gm_2).all() # Assert all other pixels' gm match the original results. Ensuring that pixels with >1 observation remain unchanged
     np.testing.assert_array_equal(mads_1, mads_2) # Assert all other MAD values match the original results too
+
+
+def test_coinciding_observations():
+    """Vardi-Zhang damping handles iterates landing on repeated or non-optimal observations."""
+    # Case 1a: repeated majority in float32 ([0.1, 0.1, 0.9] -> 0.1)
+    arr_f32 = np.broadcast_to(
+        np.array([0.1, 0.1, 0.9], dtype=np.float32)[None, None, None, :],
+        (1, 1, 3, 3),
+    ).copy()
+    gm_f32, _ = geomedian(arr_f32, maxiters=1000, eps=1e-6)
+    np.testing.assert_allclose(gm_f32[0, 0, :], [0.1, 0.1, 0.1], rtol=1e-6, atol=1e-6)
+
+    # Case 1b: repeated majority in uint16 ([100, 100, 9000] -> 100)
+    arr_u16 = np.broadcast_to(
+        np.array([100, 100, 9000], dtype=np.uint16)[None, None, None, :],
+        (1, 1, 3, 3),
+    ).copy()
+    gm_u16, _ = geomedian(arr_u16, maxiters=1000, eps=1e-6, nodata=0, scale=1.0 / 10_000.0)
+    assert (gm_u16[0, 0, :] == 100).all()
+
+    # Case 2: mean (0.4) lands directly on a non-optimal observation (true geomedian is 0.1)
+    arr_mean_hit = np.broadcast_to(
+        np.array([0.0, 0.1, 0.1, 0.4, 1.4], dtype=np.float32)[None, None, None, :],
+        (1, 1, 3, 5),
+    ).copy()
+    gm_hit, _ = geomedian(arr_mean_hit, maxiters=1000, eps=1e-6)
+    np.testing.assert_allclose(gm_hit[0, 0, :], [0.1, 0.1, 0.1], rtol=1e-5, atol=1e-5)

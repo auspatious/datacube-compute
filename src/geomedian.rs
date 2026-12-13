@@ -33,6 +33,7 @@ struct PixelScratch {
     valid_indices: Vec<usize>,
     dists: Vec<f32>,
     gm_buf: Vec<f32>,
+    t_buf: Vec<f32>,
     mad: mad::MadScratch,
 }
 
@@ -44,6 +45,7 @@ impl PixelScratch {
             valid_indices: Vec::with_capacity(time_steps),
             dists: vec![0.0; time_steps],
             gm_buf: vec![0.0; bands],
+            t_buf: vec![0.0; bands],
             mad: mad::MadScratch::new(time_steps),
         }
     }
@@ -156,6 +158,7 @@ fn geomedian_column_generic<'a, T: NumericTools>(
                 n,
                 &mut scratch.gm_buf[..bands],
                 &mut scratch.dists[..n],
+                &mut scratch.t_buf[..bands],
                 maxiters,
                 eps,
             );
@@ -326,6 +329,7 @@ fn geomedian_pixel_soa(
     n: usize,
     gm: &mut [f32],
     dists: &mut [f32],
+    t_buf: &mut [f32],
     maxiters: usize,
     eps: f32,
 ) {
@@ -333,7 +337,9 @@ fn geomedian_pixel_soa(
         return;
     }
 
-    assert!(data.len() >= bands * n && gm.len() >= bands && dists.len() >= n);
+    assert!(
+        data.len() >= bands * n && gm.len() >= bands && dists.len() >= n && t_buf.len() >= bands
+    );
     let dists = &mut dists[..n];
     let eps_sq = eps * eps;
 
@@ -363,13 +369,40 @@ fn geomedian_pixel_soa(
         }
 
         let inv_sum = 1.0 / inv_dist_sum;
+        let nzeros = dists.iter().fold(0usize, |acc, &w| acc + (w == 0.0) as usize);
         let mut change_sq = 0.0f32;
-        for b in 0..bands {
-            let row = &data[b * n..(b + 1) * n];
-            let new_g = dot_4way(row, dists) * inv_sum;
-            let diff = new_g - gm[b];
-            change_sq += diff * diff;
-            gm[b] = new_g;
+
+        if nzeros == 0 {
+            for b in 0..bands {
+                let row = &data[b * n..(b + 1) * n];
+                let new_g = dot_4way(row, dists) * inv_sum;
+                let diff = new_g - gm[b];
+                change_sq += diff * diff;
+                gm[b] = new_g;
+            }
+        } else {
+            // Vardi & Zhang (2000) coinciding-point damping when iterate lands on >= 1 observation.
+            let mut r_sq = 0.0f32;
+            for b in 0..bands {
+                let row = &data[b * n..(b + 1) * n];
+                let t_b = dot_4way(row, dists) * inv_sum;
+                t_buf[b] = t_b;
+                let r_b = (t_b - gm[b]) * inv_dist_sum;
+                r_sq += r_b * r_b;
+            }
+            let r = r_sq.sqrt();
+            let eta = nzeros as f32;
+            if r == 0.0 || eta >= r {
+                break;
+            }
+            let gamma = eta / r;
+            let one_minus_gamma = 1.0 - gamma;
+            for b in 0..bands {
+                let new_g = one_minus_gamma * t_buf[b] + gamma * gm[b];
+                let diff = new_g - gm[b];
+                change_sq += diff * diff;
+                gm[b] = new_g;
+            }
         }
 
         if change_sq < eps_sq {
