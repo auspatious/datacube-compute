@@ -78,7 +78,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install dist/*cp313*.whl
-          python -c "import datacube_compute; print(datacube_compute.__file__)"
+          (cd /tmp && python -c "import datacube_compute; print(datacube_compute.__file__, datacube_compute.__version__)")
 
       - name: Upload wheels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
