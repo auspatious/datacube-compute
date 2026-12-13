@@ -1,5 +1,6 @@
 use numpy::{
-    PyArray2, PyArray3, PyReadonlyArray1, PyReadonlyArray2, PyReadonlyArray4, ToPyArray,
+    PyArray2, PyArray3, PyReadonlyArray1, PyReadonlyArray2, PyReadonlyArray3, PyReadonlyArray4,
+    ToPyArray,
 };
 use pyo3::prelude::*;
 
@@ -8,6 +9,7 @@ mod mad;
 mod percentile;
 
 #[pyfunction]
+#[pyo3(signature = (in_array, maxiters, eps, num_threads, scale, offset, weights=None))]
 fn _geomedian<'py>(
     py: Python<'py>,
     in_array: PyReadonlyArray4<'py, f32>,
@@ -16,15 +18,18 @@ fn _geomedian<'py>(
     num_threads: usize,
     scale: f32,
     offset: f32,
+    weights: Option<PyReadonlyArray3<'py, f32>>,
 ) -> (Bound<'py, PyArray3<f32>>, Bound<'py, PyArray3<f32>>) {
     let in_array = in_array.as_array();
+    let weights = weights.as_ref().map(|w| w.as_array());
     let (gm, mads) = py.detach(|| {
-        geomedian::geomedian(in_array, maxiters, eps, num_threads, scale, offset)
+        geomedian::geomedian(in_array, maxiters, eps, num_threads, scale, offset, weights)
     });
     (gm.to_pyarray(py), mads.to_pyarray(py))
 }
 
 #[pyfunction]
+#[pyo3(signature = (in_array, maxiters, eps, num_threads, nodata, scale, offset, weights=None))]
 fn _geomedian_int16<'py>(
     py: Python<'py>,
     in_array: PyReadonlyArray4<'py, i16>,
@@ -34,15 +39,27 @@ fn _geomedian_int16<'py>(
     nodata: i16,
     scale: f32,
     offset: f32,
+    weights: Option<PyReadonlyArray3<'py, f32>>,
 ) -> (Bound<'py, PyArray3<i16>>, Bound<'py, PyArray3<f32>>) {
     let in_array = in_array.as_array();
+    let weights = weights.as_ref().map(|w| w.as_array());
     let (gm, mads) = py.detach(|| {
-        geomedian::geomedian_int(in_array, maxiters, eps, num_threads, nodata, scale, offset)
+        geomedian::geomedian_int(
+            in_array,
+            maxiters,
+            eps,
+            num_threads,
+            nodata,
+            scale,
+            offset,
+            weights,
+        )
     });
     (gm.to_pyarray(py), mads.to_pyarray(py))
 }
 
 #[pyfunction]
+#[pyo3(signature = (in_array, maxiters, eps, num_threads, nodata, scale, offset, weights=None))]
 fn _geomedian_uint16<'py>(
     py: Python<'py>,
     in_array: PyReadonlyArray4<'py, u16>,
@@ -52,10 +69,21 @@ fn _geomedian_uint16<'py>(
     nodata: u16,
     scale: f32,
     offset: f32,
+    weights: Option<PyReadonlyArray3<'py, f32>>,
 ) -> (Bound<'py, PyArray3<u16>>, Bound<'py, PyArray3<f32>>) {
     let in_array = in_array.as_array();
+    let weights = weights.as_ref().map(|w| w.as_array());
     let (gm, mads) = py.detach(|| {
-        geomedian::geomedian_int(in_array, maxiters, eps, num_threads, nodata, scale, offset)
+        geomedian::geomedian_int(
+            in_array,
+            maxiters,
+            eps,
+            num_threads,
+            nodata,
+            scale,
+            offset,
+            weights,
+        )
     });
     (gm.to_pyarray(py), mads.to_pyarray(py))
 }

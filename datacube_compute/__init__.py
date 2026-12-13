@@ -25,12 +25,50 @@ from .backend import (
 
 
 
-def geomedian(in_array, **kwargs) -> np.ndarray:
+def _prepare_weights(
+    weights, in_shape: Tuple[int, int, int, int]
+) -> Optional[np.ndarray]:
+    """Validate and normalize optional geomedian weights to a 3D float32 array."""
+    if weights is None:
+        return None
+
+    w = np.asarray(weights, dtype=np.float32)
+
+    if np.any(w < 0):
+        raise ValueError("weights must be non-negative.")
+    if np.any(np.isinf(w)):
+        raise ValueError("weights must be finite (or NaN to exclude).")
+
+    ny, nx, _, nt = in_shape
+    if w.ndim == 1:
+        if w.shape != (nt,):
+            raise ValueError(
+                f"weights: expected 1D shape ({nt},) matching time axis, found {w.shape}."
+            )
+        w = np.ascontiguousarray(np.broadcast_to(w[None, None, :], (ny, nx, nt)))
+    elif w.ndim == 3:
+        if w.shape != (ny, nx, nt):
+            raise ValueError(
+                f"weights: expected 3D shape ({ny}, {nx}, {nt}) matching (y, x, time), found {w.shape}."
+            )
+        w = np.ascontiguousarray(w, dtype=np.float32)
+    else:
+        raise ValueError(
+            f"weights: expected 1D (time,) or 3D (y, x, time) array, found {w.ndim} dimensions."
+        )
+
+    return w
+
+
+def geomedian(in_array, weights=None, **kwargs) -> Tuple[np.ndarray, np.ndarray]:
     """
     Compute the geomedian of a 4D array (y, x, band, time).
 
     Args:
         in_array (np.ndarray): Input array with shape (y, x, band, time).
+        weights (np.ndarray, optional): Optional non-negative float32 weights with shape
+            (y, x, time) or (time,). Observations with weight <= 0 or NaN are excluded.
+            Default is None (unweighted).
         **kwargs: Additional keyword arguments for geomedian computation.
             - num_threads (int, optional): Number of threads to use. Default is 1.
             - eps (float, optional): Convergence threshold. Default is 1e-6.
@@ -40,10 +78,11 @@ def geomedian(in_array, **kwargs) -> np.ndarray:
             - nodata (int or float, optional): Nodata value for the array. Default depends on dtype.
 
     Returns:
-        np.ndarray: Geomedian array with shape (y, x, band).
+        tuple[np.ndarray, np.ndarray]: Geomedian array with shape (y, x, band) and
+            MADs array (emad, smad, bcmad) with shape (y, x, 3).
 
     Raises:
-        ValueError: If input array does not have 4 dimensions.
+        ValueError: If input array does not have 4 dimensions, or weights are invalid.
         TypeError: If input dtype is not supported.
     """
     kwargs.setdefault("num_threads", 1)
@@ -60,6 +99,8 @@ def geomedian(in_array, **kwargs) -> np.ndarray:
             )
         )
 
+    prepared_weights = _prepare_weights(weights, in_array.shape)
+
     if in_array.dtype == np.float32:
         kwargs.setdefault("nodata", np.nan)
         return _geomedian(
@@ -69,6 +110,7 @@ def geomedian(in_array, **kwargs) -> np.ndarray:
             kwargs["num_threads"],
             kwargs["scale"],
             kwargs["offset"],
+            prepared_weights,
         )
     elif in_array.dtype == np.int16:
         kwargs.setdefault("nodata", -1)
@@ -80,6 +122,7 @@ def geomedian(in_array, **kwargs) -> np.ndarray:
             kwargs["nodata"],
             kwargs["scale"],
             kwargs["offset"],
+            prepared_weights,
         )
     elif in_array.dtype == np.uint16:
         kwargs.setdefault("nodata", 0)
@@ -91,6 +134,7 @@ def geomedian(in_array, **kwargs) -> np.ndarray:
             kwargs["nodata"],
             kwargs["scale"],
             kwargs["offset"],
+            prepared_weights,
         )
     else:
         raise TypeError(
@@ -154,6 +198,7 @@ def geomedian_block_processor(
     num_threads=1,
     dim="time",
     is_float=True,
+    weights=None,
 ) -> xr.Dataset:
     """
     Process a chunk of an xarray Dataset to compute the geomedian and MADS statistics.
@@ -168,13 +213,39 @@ def geomedian_block_processor(
         num_threads (int, optional): Number of threads to use. Default is 1.
         dim (str, optional): Name of the time/spec dimension. Default is "time".
         is_float (bool, optional): If True, input is assumed to be float32, else integer. Default is True.
+        weights (xr.DataArray, np.ndarray, or str, optional): Optional weights for each observation.
+            May be an `xr.DataArray` with dims `(y, x, dim)` or `(dim,)`, a NumPy array, or the
+            name of a data variable in `input`. Default is None.
 
     Returns:
         xr.Dataset: Dataset containing geomedian, emad, smad, bcmad, and count arrays.
 
     Raises:
-        ValueError: If multiple nodata values are found in input data variables.
+        ValueError: If multiple nodata values are found in input data variables or weight dimensions are invalid.
     """
+    if isinstance(weights, str):
+        if weights not in input.data_vars:
+            raise ValueError(f"Weight variable '{weights}' not found in dataset.")
+        weights_da = input[weights]
+        input = input.drop_vars(weights)
+    else:
+        weights_da = weights
+
+    w_arr = None
+    if weights_da is not None:
+        if isinstance(weights_da, xr.DataArray):
+            if weights_da.ndim == 1 and weights_da.dims == (dim,):
+                w_arr = weights_da.data
+            elif set(weights_da.dims) == {"y", "x", dim}:
+                w_arr = weights_da.transpose("y", "x", dim).data
+            else:
+                raise ValueError(
+                    f"weights DataArray must have dims ({dim},) or {{'y', 'x', {dim!r}}}, "
+                    f"found {weights_da.dims}."
+                )
+        else:
+            w_arr = np.asarray(weights_da)
+
     array = input.to_array(dim="band").transpose("y", "x", "band", dim)
 
     if nodata is None:
@@ -205,6 +276,7 @@ def geomedian_block_processor(
 
     gm_data, mads = geomedian(
         array.data,
+        weights=w_arr,
         nodata=nodata,
         num_threads=num_threads,
         eps=eps,
@@ -228,9 +300,15 @@ def geomedian_block_processor(
     result["bcmad"] = xr.DataArray(data=bcmad, dims=dims[:2], coords=result.coords)
 
     if np.isnan(nodata):
-        count_good = np.all(~np.isnan(array.data), axis=2).sum(axis=2)
+        valid_mask = np.all(~np.isnan(array.data), axis=2)
     else:
-        count_good = np.all(array.data != nodata, axis=2).sum(axis=2)
+        valid_mask = np.all(array.data != nodata, axis=2)
+
+    if w_arr is not None:
+        w_np = np.asarray(w_arr, dtype=np.float32)
+        valid_mask = valid_mask & np.isfinite(w_np) & (w_np > 0)
+
+    count_good = valid_mask.sum(axis=2)
 
     result["count"] = xr.DataArray(
         data=count_good, dims=dims[:2], coords=result.coords
@@ -250,6 +328,15 @@ def geomedian_block_processor(
     return result
 
 
+def _geomedian_block_processor_weighted(
+    input: xr.Dataset,
+    weights: xr.DataArray,
+    **kwargs,
+) -> xr.Dataset:
+    """Block processor helper accepting chunked weights as a positional argument for xr.map_blocks."""
+    return geomedian_block_processor(input, weights=weights, **kwargs)
+
+
 def geomedian_with_mads(
     src: Union[xr.Dataset, xr.DataArray],
     scale: float = 1.0,
@@ -260,6 +347,7 @@ def geomedian_with_mads(
     work_chunks: Tuple[int, int] = (100, 100),
     is_float: bool = True,
     nodata: Optional[Union[int, float]] = None,
+    weights: Optional[Union[xr.DataArray, str]] = None,
 ) -> xr.Dataset:
     """
     Compute Geomedian on Dask backed Dataset.
@@ -274,6 +362,10 @@ def geomedian_with_mads(
         work_chunks (tuple of int, optional): Default is (100, 100), only applicable when input is Dataset.
         is_float (bool, optional): If True, input is assumed to be float32, if False, input is integer. Default is True.
         nodata (int or float, optional): Nodata value to use, if not provided it will be taken from input attributes.
+        weights (xr.DataArray or str, optional): Optional non-negative observation weights. May be an
+            `xr.DataArray` with dims `(y, x, dim)` or `(dim,)`, or the name of a data variable in `src`
+            (which will be removed from the output dataset). Observations with weight <= 0 or NaN are
+            excluded from both the geomedian and weighted MADs. Default is None.
 
     Returns:
         xr.Dataset: Geomedian and associated statistics as a Dataset.
@@ -287,6 +379,20 @@ def geomedian_with_mads(
         else:
             raise ValueError("Input dataset must have a 'time' or 'spec' dimension")
 
+    if isinstance(weights, str):
+        if not isinstance(src, xr.Dataset):
+            raise ValueError("String weight name requires `src` to be an xr.Dataset.")
+        if weights not in src.data_vars:
+            raise ValueError(f"Weight variable '{weights}' not found in dataset.")
+        weights_da = src[weights]
+        src = src.drop_vars(weights)
+        if not src.data_vars:
+            raise ValueError(
+                "Input dataset must contain at least one data variable besides weights."
+            )
+    else:
+        weights_da = weights
+
     chunked = src.chunk({"y": ny, "x": nx, dim: -1})
 
     # Check the dtype of the first data variable
@@ -296,18 +402,42 @@ def geomedian_with_mads(
         # Is it sensible having a float for an int array?
         eps = 1e-4 if is_float else 0.1
 
-    _gm_with_mads = chunked.map_blocks(
-        geomedian_block_processor,
-        kwargs=dict(
-            scale=scale,
-            offset=offset,
-            eps=eps,
-            maxiters=maxiters,
-            num_threads=num_threads,
-            dim=dim,
-            is_float=is_float,
-            nodata=nodata,
-        ),
+    block_kwargs = dict(
+        scale=scale,
+        offset=offset,
+        eps=eps,
+        maxiters=maxiters,
+        num_threads=num_threads,
+        dim=dim,
+        is_float=is_float,
+        nodata=nodata,
     )
+
+    if weights_da is not None:
+        if not isinstance(weights_da, xr.DataArray):
+            raise ValueError(
+                "weights must be an xr.DataArray or the name of a variable in src."
+            )
+        if weights_da.dims == (dim,):
+            weights_chunked = weights_da.chunk({dim: -1})
+        elif set(weights_da.dims) == {"y", "x", dim}:
+            weights_chunked = weights_da.transpose("y", "x", dim).chunk(
+                {"y": ny, "x": nx, dim: -1}
+            )
+        else:
+            raise ValueError(
+                f"weights DataArray must have dims ({dim},) or {{'y', 'x', {dim!r}}}, "
+                f"found {weights_da.dims}."
+            )
+        _gm_with_mads = chunked.map_blocks(
+            _geomedian_block_processor_weighted,
+            args=(weights_chunked,),
+            kwargs=block_kwargs,
+        )
+    else:
+        _gm_with_mads = chunked.map_blocks(
+            geomedian_block_processor,
+            kwargs=block_kwargs,
+        )
 
     return _gm_with_mads
