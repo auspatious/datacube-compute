@@ -6,7 +6,7 @@ Reference performance measurements for `datacube-compute` `0.2.0` (`3dde606`) co
 
 - **Hardware**: Apple M4 Pro (14 cores), macOS (`arm64`)
 - **Toolchain**: `rustc 1.96.0` (release build, `lto = "thin"`, `codegen-units = 1`), `Python 3.12.12`
-- **Test suite**: `pytest --benchmark-only --benchmark-save=v0.2.0 --benchmark-compare=0001_baseline` (saved locally in `.benchmarks/Darwin-CPython-3.12-64bit/0003_v0.2.0.json`)
+- **Test suite**: Saved in [`benchmarks/v0.1.0_darwin_m4pro.json`](https://github.com/auspatious/datacube-compute/blob/main/benchmarks/v0.1.0_darwin_m4pro.json) and [`benchmarks/v0.2.0_darwin_m4pro.json`](https://github.com/auspatious/datacube-compute/blob/main/benchmarks/v0.2.0_darwin_m4pro.json)
 
 ## Running Locally
 
@@ -15,6 +15,8 @@ pip install --group dev .
 pytest --benchmark-only --benchmark-save=baseline
 # after changes:
 pytest --benchmark-only --benchmark-compare=baseline --benchmark-columns=mean,min,max
+# or compare directly against the committed 0.2.0 Apple M4 Pro snapshot:
+pytest --benchmark-only --benchmark-compare=benchmarks/v0.2.0_darwin_m4pro.json
 ```
 
 To skip benchmarks during regular unit testing:
@@ -22,6 +24,10 @@ To skip benchmarks during regular unit testing:
 ```bash
 pytest --benchmark-disable
 ```
+
+## Continuous Benchmarks (CI)
+
+Every push to `main` runs `pytest --benchmark-only` on `ubuntu-latest` and publishes the trend chart to GitHub Pages at [https://auspatious.github.io/datacube-compute/dev/bench/](https://auspatious.github.io/datacube-compute/dev/bench/) with an advisory 130% regression alert (`fail-on-alert: false`).
 
 ## Synthetic GeoMAD Benchmarks (`0.1.0` vs `0.2.0`)
 
