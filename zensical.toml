@@ -5,7 +5,8 @@ repo_name = "GitHub"
 
 nav = [
   {"Home" = "index.md"},
-  {"API Reference" = "api.md"}
+  {"API Reference" = "api.md"},
+  {"Benchmarks" = "benchmarks.md"}
 ]
 
 [project.theme]
