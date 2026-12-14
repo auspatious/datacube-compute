@@ -1,0 +1,991 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+      
+      
+        <link rel="prev" href="../api/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Benchmarks - datacube-compute</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="datacube-compute" class="md-header__button md-logo" aria-label="datacube-compute" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            datacube-compute
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Benchmarks
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/auspatious/datacube-compute" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="datacube-compute" class="md-nav__button md-logo" aria-label="datacube-compute" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    datacube-compute
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/auspatious/datacube-compute" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API Reference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Environment
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running-locally" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Running Locally
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#continuous-benchmarks-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Continuous Benchmarks (CI)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#synthetic-geomad-benchmarks-010-vs-020" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Synthetic GeoMAD Benchmarks (<code>0.1.0</code> vs <code>0.2.0</code>)
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Synthetic GeoMAD Benchmarks (0.1.0 vs 0.2.0)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#percentile-50-500-500" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Percentile (<code>(50, 500, 500)</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-sentinel-2-fiji-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Real Sentinel-2 Fiji Benchmarks
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Real Sentinel-2 Fiji Benchmarks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#128x128-zarr-v3-fixture-testsdatafiji_s2_128x128zarr" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>128x128</code> Zarr v3 fixture (<code>tests/data/fiji_s2_128x128.zarr</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1001x1001-full-fiji-stack-memory-impact" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>1001x1001</code> full Fiji stack &amp; memory impact
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ad-hoc-comparison-vs-geomad-100" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ad-hoc Comparison vs <code>geomad 1.0.0</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Environment
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running-locally" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Running Locally
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#continuous-benchmarks-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Continuous Benchmarks (CI)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#synthetic-geomad-benchmarks-010-vs-020" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Synthetic GeoMAD Benchmarks (<code>0.1.0</code> vs <code>0.2.0</code>)
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Synthetic GeoMAD Benchmarks (0.1.0 vs 0.2.0)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#percentile-50-500-500" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Percentile (<code>(50, 500, 500)</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#real-sentinel-2-fiji-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Real Sentinel-2 Fiji Benchmarks
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Real Sentinel-2 Fiji Benchmarks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#128x128-zarr-v3-fixture-testsdatafiji_s2_128x128zarr" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>128x128</code> Zarr v3 fixture (<code>tests/data/fiji_s2_128x128.zarr</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1001x1001-full-fiji-stack-memory-impact" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>1001x1001</code> full Fiji stack &amp; memory impact
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ad-hoc-comparison-vs-geomad-100" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ad-hoc Comparison vs <code>geomad 1.0.0</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="benchmarks">Benchmarks</h1>
+<p>Reference performance measurements for <code>datacube-compute</code> <code>0.2.0</code> (<code>3dde606</code>) compared against <code>0.1.0</code> (<code>main</code> baseline) and <code>geomad 1.0.0</code>.</p>
+<h2 id="environment">Environment</h2>
+<ul>
+<li><strong>Hardware</strong>: Apple M4 Pro (14 cores), macOS (<code>arm64</code>)</li>
+<li><strong>Toolchain</strong>: <code>rustc 1.96.0</code> (release build, <code>lto = "thin"</code>, <code>codegen-units = 1</code>), <code>Python 3.12.12</code></li>
+<li><strong>Test suite</strong>: Saved in <a href="https://github.com/auspatious/datacube-compute/blob/main/benchmarks/v0.1.0_darwin_m4pro.json"><code>benchmarks/v0.1.0_darwin_m4pro.json</code></a> and <a href="https://github.com/auspatious/datacube-compute/blob/main/benchmarks/v0.2.0_darwin_m4pro.json"><code>benchmarks/v0.2.0_darwin_m4pro.json</code></a></li>
+</ul>
+<h2 id="running-locally">Running Locally</h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>.
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pytest<span class="w"> </span>--benchmark-only<span class="w"> </span>--benchmark-save<span class="o">=</span>baseline
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># after changes:</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pytest<span class="w"> </span>--benchmark-only<span class="w"> </span>--benchmark-compare<span class="o">=</span>baseline<span class="w"> </span>--benchmark-columns<span class="o">=</span>mean,min,max
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># or compare directly against the committed 0.2.0 Apple M4 Pro snapshot:</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>pytest<span class="w"> </span>--benchmark-only<span class="w"> </span>--benchmark-compare<span class="o">=</span>benchmarks/v0.2.0_darwin_m4pro.json
+</span></code></pre></div>
+<p>To skip benchmarks during regular unit testing:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pytest<span class="w"> </span>--benchmark-disable
+</span></code></pre></div>
+<h2 id="continuous-benchmarks-ci">Continuous Benchmarks (CI)</h2>
+<p>Every push to <code>main</code> runs <code>pytest --benchmark-only</code> on <code>ubuntu-latest</code> and publishes the trend chart to GitHub Pages at <a href="https://auspatious.github.io/datacube-compute/dev/bench/">https://auspatious.github.io/datacube-compute/dev/bench/</a> with an advisory 130% regression alert (<code>fail-on-alert: false</code>).</p>
+<h2 id="synthetic-geomad-benchmarks-010-vs-020">Synthetic GeoMAD Benchmarks (<code>0.1.0</code> vs <code>0.2.0</code>)</h2>
+<p>Measured with <code>maxiters=1000</code>, <code>eps=1e-5</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Benchmark</th>
+<th>Shape <code>(y, x, band, time)</code></th>
+<th style="text-align: right;">Threads</th>
+<th style="text-align: right;"><code>0.1.0</code> mean (ms)</th>
+<th style="text-align: right;"><code>0.2.0</code> mean (ms)</th>
+<th style="text-align: right;">Speedup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_benchmark</code> (<code>f32</code>)</td>
+<td><code>(100, 100, 10, 50)</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">36.96</td>
+<td style="text-align: right;">18.73</td>
+<td style="text-align: right;"><strong>1.97x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_int16</code> (<code>i16</code>)</td>
+<td><code>(100, 100, 10, 50)</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">36.75</td>
+<td style="text-align: right;">19.18</td>
+<td style="text-align: right;"><strong>1.92x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_uint16</code> (<code>u16</code>)</td>
+<td><code>(100, 100, 10, 50)</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">37.25</td>
+<td style="text-align: right;">18.79</td>
+<td style="text-align: right;"><strong>1.98x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_parallel</code> (<code>f32</code>)</td>
+<td><code>(100, 100, 10, 50)</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">11.18</td>
+<td style="text-align: right;">5.52</td>
+<td style="text-align: right;"><strong>2.03x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_parallel_int16</code> (<code>i16</code>)</td>
+<td><code>(100, 100, 10, 50)</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">12.92</td>
+<td style="text-align: right;">5.54</td>
+<td style="text-align: right;"><strong>2.33x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_parallel_uint16</code> (<code>u16</code>)</td>
+<td><code>(100, 100, 10, 50)</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">12.94</td>
+<td style="text-align: right;">5.39</td>
+<td style="text-align: right;"><strong>2.40x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_realistic_f32</code> (~40% NaN, ~10% clouds)</td>
+<td><code>(100, 100, 10, 150)</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">71.56</td>
+<td style="text-align: right;">42.48</td>
+<td style="text-align: right;"><strong>1.68x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_realistic_u16</code> (~40% nodata, ~10% clouds)</td>
+<td><code>(100, 100, 10, 150)</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">70.77</td>
+<td style="text-align: right;">42.35</td>
+<td style="text-align: right;"><strong>1.67x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_realistic_f32_parallel</code></td>
+<td><code>(100, 100, 10, 150)</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">19.79</td>
+<td style="text-align: right;">11.56</td>
+<td style="text-align: right;"><strong>1.71x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_realistic_u16_parallel</code></td>
+<td><code>(100, 100, 10, 150)</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">22.67</td>
+<td style="text-align: right;">11.54</td>
+<td style="text-align: right;"><strong>1.96x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_large_f32</code></td>
+<td><code>(512, 512, 10, 50)</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">963.48</td>
+<td style="text-align: right;">527.61</td>
+<td style="text-align: right;"><strong>1.83x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_large_u16</code></td>
+<td><code>(512, 512, 10, 50)</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">960.95</td>
+<td style="text-align: right;">490.00</td>
+<td style="text-align: right;"><strong>1.96x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_large_f32_parallel</code></td>
+<td><code>(512, 512, 10, 50)</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">248.51</td>
+<td style="text-align: right;">145.75</td>
+<td style="text-align: right;"><strong>1.71x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_large_u16_parallel</code></td>
+<td><code>(512, 512, 10, 50)</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">301.96</td>
+<td style="text-align: right;">142.81</td>
+<td style="text-align: right;"><strong>2.11x</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="percentile-50-500-500">Percentile (<code>(50, 500, 500)</code>)</h3>
+<ul>
+<li>Integer inputs (<code>uint8</code>, <code>int8</code>, <code>uint16</code>, <code>int16</code>): <strong>9.51–9.85 ms</strong> (<code>0.1.0</code>: <code>9.59–10.41 ms</code>)</li>
+<li>Float inputs (<code>float32</code>, <code>float64</code>): <strong>17.97–18.31 ms</strong> (<code>0.1.0</code>: <code>19.63–19.66 ms</code>)</li>
+</ul>
+<h2 id="real-sentinel-2-fiji-benchmarks">Real Sentinel-2 Fiji Benchmarks</h2>
+<p>Tested on the Fiji Sentinel-2 L2A 12-band <code>uint16</code> stack (71 timesteps, ~22–25 valid observations/pixel after cloud masking, ~10 Weiszfeld iterations on average, <code>scale=0.0001</code>, <code>eps=1e-4</code>, <code>maxiters=100</code>).</p>
+<h3 id="128x128-zarr-v3-fixture-testsdatafiji_s2_128x128zarr"><code>128x128</code> Zarr v3 fixture (<code>tests/data/fiji_s2_128x128.zarr</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Benchmark</th>
+<th style="text-align: right;">Threads</th>
+<th style="text-align: right;"><code>0.1.0</code> mean (ms)</th>
+<th style="text-align: right;"><code>0.2.0</code> mean (ms)</th>
+<th style="text-align: right;">Speedup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_benchmark_fiji_block_processor</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">44.15</td>
+<td style="text-align: right;">37.34</td>
+<td style="text-align: right;"><strong>1.18x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_fiji_block_processor_parallel</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">17.83</td>
+<td style="text-align: right;">13.47</td>
+<td style="text-align: right;"><strong>1.32x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_fiji_contiguous</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">36.06</td>
+<td style="text-align: right;">28.27</td>
+<td style="text-align: right;"><strong>1.28x</strong></td>
+</tr>
+<tr>
+<td><code>test_benchmark_fiji_contiguous_parallel</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">12.35</td>
+<td style="text-align: right;">8.28</td>
+<td style="text-align: right;"><strong>1.49x</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="1001x1001-full-fiji-stack-memory-impact"><code>1001x1001</code> full Fiji stack &amp; memory impact</h3>
+<p>In <code>0.2.0</code>, <code>geomedian_block_processor</code> passes per-band <code>(time, y, x)</code> views straight into Rust in 64-pixel cache-line tiles (<code>_geomedian_bands</code>) instead of copying into <code>input.to_array().transpose("y", "x", "band", "time")</code> and allocating a temporary <code>count_good</code> array. This eliminates <strong>~7.5 GB</strong> of temporary allocations per active <code>1600x1600x10x100</code> chunk.</p>
+<p>Measured prior to the final <code>5600da4</code> Rust readability cleanup (output check vs <code>0.1.0</code>: 99.967% exact <code>uint16</code> match, 100.0% within ±1):</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">Threads</th>
+<th style="text-align: right;"><code>0.1.0</code> mean (ms)</th>
+<th style="text-align: right;">Optimized mean (ms)</th>
+<th style="text-align: right;">Speedup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>geomedian_block_processor</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2788.54</td>
+<td style="text-align: right;">2370.86</td>
+<td style="text-align: right;"><strong>1.18x</strong></td>
+</tr>
+<tr>
+<td><code>geomedian_block_processor</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">795.47</td>
+<td style="text-align: right;">752.92</td>
+<td style="text-align: right;"><strong>1.06x</strong></td>
+</tr>
+<tr>
+<td><code>geomedian_block_processor</code></td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">481.10</td>
+<td style="text-align: right;">352.02</td>
+<td style="text-align: right;"><strong>1.37x</strong></td>
+</tr>
+<tr>
+<td>Contiguous <code>geomedian</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2557.77</td>
+<td style="text-align: right;">2043.80</td>
+<td style="text-align: right;"><strong>1.25x</strong></td>
+</tr>
+<tr>
+<td>Contiguous <code>geomedian</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">707.11</td>
+<td style="text-align: right;">672.16</td>
+<td style="text-align: right;"><strong>1.05x</strong></td>
+</tr>
+<tr>
+<td>Contiguous <code>geomedian</code></td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">350.71</td>
+<td style="text-align: right;">312.94</td>
+<td style="text-align: right;"><strong>1.12x</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="ad-hoc-comparison-vs-geomad-100">Ad-hoc Comparison vs <code>geomad 1.0.0</code></h2>
+<p>Measured (<code>maxiters=1000</code>, <code>eps=1e-5</code>, max abs diff <code>&lt;= 2.98e-6</code>) comparing <code>datacube_compute.geomedian</code> (geomedian + all 3 MADs) against <code>geomad</code> full GeoMAD (<code>nangeomedian_pcm</code> + <code>smad_pcm</code> + <code>bcmad_pcm</code> + <code>emad_pcm</code>) and <code>geomad</code> geomedian-only, prior to adding Vardi–Zhang damping and the tiled band path:</p>
+<table>
+<thead>
+<tr>
+<th>Dataset</th>
+<th style="text-align: right;">Threads</th>
+<th style="text-align: right;"><code>datacube_compute</code> (ms)</th>
+<th style="text-align: right;"><code>geomad</code> full (ms)</th>
+<th style="text-align: right;"><code>geomad</code> only (ms)</th>
+<th style="text-align: right;">vs Full</th>
+<th style="text-align: right;">vs Only</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>standard_f32</code> <code>(100, 100, 10, 50)</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">17.23</td>
+<td style="text-align: right;">92.76</td>
+<td style="text-align: right;">44.77</td>
+<td style="text-align: right;"><strong>5.38x</strong></td>
+<td style="text-align: right;"><strong>2.60x</strong></td>
+</tr>
+<tr>
+<td><code>standard_f32</code> <code>(100, 100, 10, 50)</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">5.39</td>
+<td style="text-align: right;">55.01</td>
+<td style="text-align: right;">12.70</td>
+<td style="text-align: right;"><strong>10.21x</strong></td>
+<td style="text-align: right;"><strong>2.36x</strong></td>
+</tr>
+<tr>
+<td><code>realistic_f32</code> <code>(100, 100, 10, 150)</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">36.17</td>
+<td style="text-align: right;">281.28</td>
+<td style="text-align: right;">136.48</td>
+<td style="text-align: right;"><strong>7.78x</strong></td>
+<td style="text-align: right;"><strong>3.77x</strong></td>
+</tr>
+<tr>
+<td><code>realistic_f32</code> <code>(100, 100, 10, 150)</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">10.03</td>
+<td style="text-align: right;">163.28</td>
+<td style="text-align: right;">35.03</td>
+<td style="text-align: right;"><strong>16.28x</strong></td>
+<td style="text-align: right;"><strong>3.49x</strong></td>
+</tr>
+<tr>
+<td><code>large_f32</code> <code>(512, 512, 10, 50)</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">448.59</td>
+<td style="text-align: right;">2319.83</td>
+<td style="text-align: right;">1144.85</td>
+<td style="text-align: right;"><strong>5.17x</strong></td>
+<td style="text-align: right;"><strong>2.55x</strong></td>
+</tr>
+<tr>
+<td><code>large_f32</code> <code>(512, 512, 10, 50)</code></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">130.87</td>
+<td style="text-align: right;">1365.93</td>
+<td style="text-align: right;">330.72</td>
+<td style="text-align: right;"><strong>10.44x</strong></td>
+<td style="text-align: right;"><strong>2.53x</strong></td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+    
+  </body>
+</html>
