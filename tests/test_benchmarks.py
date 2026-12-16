@@ -31,7 +31,7 @@ def large_u16():
 
 @pytest.fixture(scope="module")
 def realistic_f32():
-    """Long, sparse EO-like stack (100, 100, 10, 150) with ~40% nodata and ~10% bright outliers."""
+    """Sparse EO-like float32 stack (100, 100, 10, 150), ~40% nodata, ~10% clouds."""
     rng = np.random.default_rng(2)
     shape = (100, 100, 10, 150)
     base = rng.uniform(0.05, 0.35, size=(100, 100, 10, 1)).astype(np.float32)
@@ -49,7 +49,7 @@ def realistic_f32():
 
 @pytest.fixture(scope="module")
 def realistic_u16():
-    """Long, sparse EO-like uint16 stack (100, 100, 10, 150) with ~40% nodata and ~10% bright outliers."""
+    """Sparse EO-like uint16 stack (100, 100, 10, 150), ~40% nodata, ~10% clouds."""
     rng = np.random.default_rng(3)
     shape = (100, 100, 10, 150)
     base = rng.integers(500, 3500, size=(100, 100, 10, 1), dtype=np.int32)
@@ -197,7 +197,14 @@ def test_benchmark_fiji_contiguous_parallel(benchmark, fiji_arr):
 
 
 def test_fiji_block_processor_matches_geomedian(fiji_ds, fiji_arr):
-    kw = dict(nodata=0, scale=0.0001, offset=0.0, eps=1e-4, maxiters=100, num_threads=4)
+    kw = {
+        "nodata": 0,
+        "scale": 0.0001,
+        "offset": 0.0,
+        "eps": 1e-4,
+        "maxiters": 100,
+        "num_threads": 4,
+    }
     res_ds = geomedian_block_processor(fiji_ds, **kw)
     gm, mads = geomedian(fiji_arr, **kw)
 

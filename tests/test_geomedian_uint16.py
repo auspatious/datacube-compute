@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+
 from datacube_compute import geomedian
 
 

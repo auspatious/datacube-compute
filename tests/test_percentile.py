@@ -45,10 +45,7 @@ def test_benchmark_percentile(benchmark, dtype):
     "dtype", [np.int8, np.uint8, np.int16, np.uint16, np.float32, np.float64]
 )
 def test_percentile(dtype):
-    if dtype in (np.float32, np.float64):
-        nodata = np.nan
-    else:
-        nodata = NODATA
+    nodata = np.nan if dtype in (np.float32, np.float64) else NODATA
 
     arr = np.array(
         [
@@ -77,10 +74,7 @@ def test_accuracy(dtype):
     arr = 100 * np.random.random((50, 10, 10)).astype(dtype)
     mask = np.random.random(arr.shape) < 0.5
 
-    if dtype in (np.float32, np.float64):
-        nodata = np.nan
-    else:
-        nodata = NODATA
+    nodata = np.nan if dtype in (np.float32, np.float64) else NODATA
 
     arr[mask] = nodata
 
@@ -97,10 +91,7 @@ def test_bad_data(dtype):
     arr = 100 * np.random.random((50, 10, 10)).astype(dtype)
     mask = np.random.random(arr.shape) < 0.9999
 
-    if dtype in (np.float32, np.float64):
-        nodata = np.nan
-    else:
-        nodata = NODATA
+    nodata = np.nan if dtype in (np.float32, np.float64) else NODATA
 
     arr[mask] = nodata
 
