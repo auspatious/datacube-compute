@@ -36,7 +36,7 @@ def geomedian(
     scale: float = 1.0,
     offset: float = 0.0,
     nodata: float | None = None,
-) -> np.ndarray:
+) -> tuple[np.ndarray, np.ndarray]:
     """Compute the geomedian of a 4D array (y, x, band, time).
 
     Args:
@@ -50,7 +50,8 @@ def geomedian(
             for int16 and 0 for uint16. Ignored for float32, where nodata is NaN.
 
     Returns:
-        np.ndarray: Geomedian array with shape (y, x, band).
+        tuple[np.ndarray, np.ndarray]: Geomedian with shape (y, x, band) and
+            MADs (emad, smad, bcmad) with shape (y, x, 3).
 
     Raises:
         ValueError: If input array does not have 4 dimensions.
