@@ -265,22 +265,16 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Install">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#from-source" class="md-nav__link">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#development" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        From source
+        Development
       </span>
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -292,6 +286,34 @@
       </span>
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#linting-and-formatting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Linting and formatting
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Linting and formatting">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rust-lintformat-will-come-soon" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rust lint/format will come soon...
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -437,22 +459,16 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Install">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#from-source" class="md-nav__link">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#development" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        From source
+        Development
       </span>
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -464,6 +480,34 @@
       </span>
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#linting-and-formatting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Linting and formatting
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Linting and formatting">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rust-lintformat-will-come-soon" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rust lint/format will come soon...
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -525,20 +569,24 @@
 <h2 id="install">Install</h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>datacube-compute
 </span></code></pre></div>
-<h3 id="from-source">From source</h3>
-<p>First install Rust if not already installed:</p>
+<h2 id="development">Development</h2>
+<p>Install <a href="https://rustup.rs/">Rust</a> and <a href="https://docs.astral.sh/uv/">uv</a>, then clone and install.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>curl<span class="w"> </span>https://sh.rustup.rs<span class="w"> </span>-sSf<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--default-toolchain<span class="w"> </span>stable<span class="w"> </span>-y
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">/.cargo/bin:</span><span class="nv">$PATH</span><span class="s2">"</span>
-</span></code></pre></div>
-<p>Then clone the repo and install locally:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/auspatious/datacube-compute.git
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>pip<span class="w"> </span>install<span class="w"> </span>./datacube-compute
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>curl<span class="w"> </span>-LsSf<span class="w"> </span>https://astral.sh/uv/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/auspatious/datacube-compute.git
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nb">cd</span><span class="w"> </span>datacube-compute
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>uv<span class="w"> </span>sync
 </span></code></pre></div>
 <h2 id="tests">Tests</h2>
 <p>To run the tests (including performance benchmarking):</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>.
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>pytest
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest
 </span></code></pre></div>
+<h2 id="linting-and-formatting">Linting and formatting</h2>
+<p>Python code is linted and formatted with <a href="https://docs.astral.sh/ruff/">ruff</a> (config in <code>pyproject.toml</code>), run via <a href="https://prek.j178.dev/">prek</a> hooks locally and in CI.</p>
+<p>Run this once to set it up to run on every commit:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>prek<span class="w"> </span>install
+</span></code></pre></div>
+<h3 id="rust-lintformat-will-come-soon">Rust lint/format will come soon...</h3>
 <h2 id="versioning">Versioning</h2>
 <p>Create a GitHub Release with a SemVer tag (<code>X.Y.Z</code> or <code>vX.Y.Z</code>). The release workflow automatically stamps <code>Cargo.toml</code> with the tag version, builds wheels + sdist, and publishes them to both GitHub Releases and PyPI.</p>
 <h2 id="references">References</h2>
