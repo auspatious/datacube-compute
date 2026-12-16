@@ -39,9 +39,45 @@ dev = [
     "pytest-benchmark",
     "mkdocstrings-python",
     "zensical",
-    "zarr>=3"
+    "zarr>=3",
+    "ruff==0.17.7", # Keep aligned with prek
+    "prek>=0.6.1,<0.7",
 ]
 
 [tool.maturin]
 features = ["pyo3/extension-module"]
 module-name = "datacube_compute.backend"
+
+[tool.uv]
+# Rebuild the Rust extension when Rust sources change.
+cache-keys = [{ file = "pyproject.toml" }, { file = "Cargo.toml" }, { file = "src/**/*.rs" }]
+
+[tool.ruff.lint]
+select = [
+    "F",    # pyflakes: real errors
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "I",    # import sorting
+    "N",    # pep8 naming
+    "UP",   # modern syntax for the target Python
+    "B",    # bugbear: likely bugs
+    "C4",   # comprehensions
+    "SIM",  # simplifications
+    "RET",  # return statements
+    "PIE",  # misc lints
+    "PERF", # performance anti-patterns
+    "NPY",  # numpy-specific
+    "PT",   # pytest style
+    "D",    # docstrings
+    "RUF",  # ruff-specific, incl. unused noqa
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "D",
+    "N806",   # matrix names like X
+    "NPY002", # legacy seeded RNG keeps test data and benchmarks stable
+]

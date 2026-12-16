@@ -8,20 +8,16 @@ A library with fast implementations of algorithms for processing satellite image
 pip install datacube-compute
 ```
 
-### From source
+## Development
 
-First install Rust if not already installed:
+Install [Rust](https://rustup.rs/) and [uv](https://docs.astral.sh/uv/), then clone and install.
 
 ```bash
 curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain stable -y
-export PATH="$HOME/.cargo/bin:$PATH"
-```
-
-Then clone the repo and install locally:
-
-```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
 git clone https://github.com/auspatious/datacube-compute.git
-pip install ./datacube-compute
+cd datacube-compute
+uv sync
 ```
 
 ## Tests
@@ -29,10 +25,21 @@ pip install ./datacube-compute
 To run the tests (including performance benchmarking):
 
 ```bash
-pip install --group dev .
-pytest
+uv run pytest
 ```
 
+## Linting and formatting
+
+Python code is linted and formatted with [ruff](https://docs.astral.sh/ruff/) (config in `pyproject.toml`), run via [prek](https://prek.j178.dev/) hooks locally and in CI.
+
+Run this once to set it up to run on every commit:
+
+```bash
+uv run prek install
+```
+
+
+### Rust lint/format will come soon...
 
 
 ## Versioning
