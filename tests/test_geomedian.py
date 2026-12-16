@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from datacube_compute import geomedian
+from datacube_compute import geomedian_with_mads_numpy
 
 
 def _np_geomedian_with_mads(arr, maxiters=1000, eps=1e-5):
@@ -67,16 +67,16 @@ def kwargs_parallel():
 
 
 def test_benchmark(benchmark, arr, kwargs):
-    benchmark(geomedian, arr, **kwargs)
+    benchmark(geomedian_with_mads_numpy, arr, **kwargs)
 
 
 def test_benchmark_parallel(benchmark, arr, kwargs_parallel):
-    benchmark(geomedian, arr, **kwargs_parallel)
+    benchmark(geomedian_with_mads_numpy, arr, **kwargs_parallel)
 
 
 def test_accuracy(arr, kwargs):
     sub = arr[:10, :10]
-    gm_rust, mads_rust = geomedian(sub, **kwargs)
+    gm_rust, mads_rust = geomedian_with_mads_numpy(sub, **kwargs)
     gm_ref, mads_ref = _np_geomedian_with_mads(
         sub, maxiters=kwargs["maxiters"], eps=kwargs["eps"]
     )
@@ -94,8 +94,8 @@ def test_novalid_measurements(arr, kwargs):
     arr_bad = arr.copy()
     arr_bad[1, 2, :, :] = np.nan
 
-    gm_1, mads_1 = geomedian(arr, **kwargs)
-    gm_2, mads_2 = geomedian(arr_bad, **kwargs)
+    gm_1, mads_1 = geomedian_with_mads_numpy(arr, **kwargs)
+    gm_2, mads_2 = geomedian_with_mads_numpy(arr_bad, **kwargs)
 
     for arr_1, arr_2 in [(gm_1, gm_2), (mads_1, mads_2)]:
         assert (arr_1[:1, :2, :] == arr_2[:1, :2, :]).all()
@@ -117,8 +117,8 @@ def test_transform(arr, kwargs):
     arr_1 = args_1["scale"] * arr + args_1["offset"]
 
     # passing the transform params should have the same result
-    gm_1, _ = geomedian(arr, **args_1)
-    gm_2, _ = geomedian(arr_1, **kwargs)
+    gm_1, _ = geomedian_with_mads_numpy(arr, **args_1)
+    gm_2, _ = geomedian_with_mads_numpy(arr_1, **kwargs)
 
     inv_scale = np.float32(1.0) / args_1["scale"]
     gm_2 = inv_scale * (gm_2 - args_1["offset"])
@@ -140,8 +140,8 @@ def test_single_observation(arr, kwargs):
 
     # Run geomedian on the original data as a reference, and on the modified data.
     # Returns gm (shape=(y=100, x=100, bands=10)), mads (shape=(y=100, x=100, bands=3))
-    gm_1, mads_1 = geomedian(arr, **kwargs)
-    gm_2, mads_2 = geomedian(arr_single, **kwargs)
+    gm_1, mads_1 = geomedian_with_mads_numpy(arr, **kwargs)
+    gm_2, mads_2 = geomedian_with_mads_numpy(arr_single, **kwargs)
 
     # Assert the gm of a single observation is equal to the known single observation
     np.testing.assert_allclose(gm_2[1, 2, :], single_observation)
@@ -164,7 +164,7 @@ def test_coinciding_observations():
         np.array([0.1, 0.1, 0.9], dtype=np.float32)[None, None, None, :],
         (1, 1, 3, 3),
     ).copy()
-    gm_f32, _ = geomedian(arr_f32, maxiters=1000, eps=1e-6)
+    gm_f32, _ = geomedian_with_mads_numpy(arr_f32, maxiters=1000, eps=1e-6)
     np.testing.assert_allclose(gm_f32[0, 0, :], [0.1, 0.1, 0.1], rtol=1e-6, atol=1e-6)
 
     # Case 1b: repeated majority in uint16 ([100, 100, 9000] -> 100)
@@ -172,7 +172,7 @@ def test_coinciding_observations():
         np.array([100, 100, 9000], dtype=np.uint16)[None, None, None, :],
         (1, 1, 3, 3),
     ).copy()
-    gm_u16, _ = geomedian(
+    gm_u16, _ = geomedian_with_mads_numpy(
         arr_u16, maxiters=1000, eps=1e-6, nodata=0, scale=1.0 / 10_000.0
     )
     assert (gm_u16[0, 0, :] == 100).all()
@@ -182,5 +182,5 @@ def test_coinciding_observations():
         np.array([0.0, 0.1, 0.1, 0.4, 1.4], dtype=np.float32)[None, None, None, :],
         (1, 1, 3, 5),
     ).copy()
-    gm_hit, _ = geomedian(arr_mean_hit, maxiters=1000, eps=1e-6)
+    gm_hit, _ = geomedian_with_mads_numpy(arr_mean_hit, maxiters=1000, eps=1e-6)
     np.testing.assert_allclose(gm_hit[0, 0, :], [0.1, 0.1, 0.1], rtol=1e-5, atol=1e-5)

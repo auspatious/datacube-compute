@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from datacube_compute import geomedian
+from datacube_compute import geomedian_with_mads_numpy
 
 
 @pytest.fixture
@@ -35,18 +35,18 @@ def kwargs_parallel():
 
 
 def test_benchmark_int16(benchmark, arr, kwargs):
-    benchmark(geomedian, arr, **kwargs)
+    benchmark(geomedian_with_mads_numpy, arr, **kwargs)
 
 
 def test_benchmark_parallel_int16(benchmark, arr, kwargs_parallel):
-    benchmark(geomedian, arr, **kwargs_parallel)
+    benchmark(geomedian_with_mads_numpy, arr, **kwargs_parallel)
 
 
 def test_accuracy(arr, kwargs):
     arr_f32 = arr.astype(np.float32)
     arr_f32[arr == kwargs["nodata"]] = np.nan
-    gm_1, mads_1 = geomedian(arr, **kwargs)
-    gm_2, mads_2 = geomedian(arr_f32, **kwargs)
+    gm_1, mads_1 = geomedian_with_mads_numpy(arr, **kwargs)
+    gm_2, mads_2 = geomedian_with_mads_numpy(arr_f32, **kwargs)
 
     assert (np.abs(gm_1 - gm_2) <= 0.5).all()
     assert (mads_1 == mads_2).all()
@@ -56,8 +56,8 @@ def test_novalid_measurements(arr, kwargs):
     arr_bad = arr.copy()
     arr_bad[1, 2, :, :] = kwargs["nodata"]
 
-    gm_1, mads_1 = geomedian(arr, **kwargs)
-    gm_2, mads_2 = geomedian(arr_bad, **kwargs)
+    gm_1, mads_1 = geomedian_with_mads_numpy(arr, **kwargs)
+    gm_2, mads_2 = geomedian_with_mads_numpy(arr_bad, **kwargs)
 
     assert (gm_1[:1, :2, :] == gm_2[:1, :2, :]).all()
     assert (gm_1[2:, 3:, :] == gm_2[2:, 3:, :]).all()
@@ -85,8 +85,8 @@ def test_offset(arr, kwargs):
     args_1 = kwargs.copy()
     args_1["offset"] = np.float32(100.0)
 
-    gm_1, mads_1 = geomedian(arr, **args_1)
-    gm_2, mads_2 = geomedian(arr_f32, **args_1)
+    gm_1, mads_1 = geomedian_with_mads_numpy(arr, **args_1)
+    gm_2, mads_2 = geomedian_with_mads_numpy(arr_f32, **args_1)
 
     assert (np.abs(gm_1 - gm_2) <= 0.5).all()
     assert (mads_1 == mads_2).all()
@@ -99,8 +99,8 @@ def test_single_observation(arr, kwargs):
     arr_single[1, 2, :, :] = kwargs["nodata"]
     arr_single[1, 2, :, 7] = obs
 
-    gm_1, mads_1 = geomedian(arr, **kwargs)
-    gm_2, mads_2 = geomedian(arr_single, **kwargs)
+    gm_1, mads_1 = geomedian_with_mads_numpy(arr, **kwargs)
+    gm_2, mads_2 = geomedian_with_mads_numpy(arr_single, **kwargs)
 
     assert (gm_2[1, 2, :] == obs).all()
     assert np.isnan(mads_2[1, 2, :]).all()
