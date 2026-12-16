@@ -1,5 +1,6 @@
 """Fast Rust-backed algorithms for processing satellite imagery."""
 
+import warnings
 from collections.abc import Iterable
 from importlib.metadata import PackageNotFoundError, version
 
@@ -26,6 +27,13 @@ from .backend import (
     _percentile_uint16,
 )
 
+# Default nodata per dtype, following common remote sensing conventions.
+_DEFAULT_NODATA = {
+    np.dtype("float32"): np.nan,
+    np.dtype("int16"): -999,  # ODC/DEA ARD
+    np.dtype("uint16"): 0,  # Landsat Collection 2, Sentinel-2 L2A
+}
+
 
 def geomedian(
     in_array: np.ndarray,
@@ -46,7 +54,7 @@ def geomedian(
         num_threads (int, optional): Number of threads to use. Default is 1.
         scale (float, optional): Scaling factor for integer arrays. Default is 1.0.
         offset (float, optional): Offset for integer arrays. Default is 0.0.
-        nodata (int, optional): Nodata value for integer arrays. Default is -1
+        nodata (int, optional): Nodata value for integer arrays. Default is -999
             for int16 and 0 for uint16. Ignored for float32, where nodata is NaN.
 
     Returns:
@@ -67,13 +75,14 @@ def geomedian(
     if in_array.dtype == np.float32:
         # TODO: Handle non-NaN nodata
         return _geomedian(in_array, maxiters, eps, num_threads, scale, offset)
+    if nodata is None:
+        nodata = _DEFAULT_NODATA.get(in_array.dtype)
+
     if in_array.dtype == np.int16:
-        nodata = -1 if nodata is None else nodata
         return _geomedian_int16(
             in_array, maxiters, eps, num_threads, nodata, scale, offset
         )
     if in_array.dtype == np.uint16:
-        nodata = 0 if nodata is None else nodata
         return _geomedian_uint16(
             in_array, maxiters, eps, num_threads, nodata, scale, offset
         )
@@ -142,22 +151,20 @@ def geomedian_block_processor(
     maxiters: int = 1000,
     num_threads: int = 1,
     dim: str = "time",
-    is_float: bool = True,  # TODO: Infer if possible. Would simplify logic and API
 ) -> xr.Dataset:
     """Process an xarray Dataset chunk to compute geomedian and MADS statistics.
 
     Args:
         input (xr.Dataset): Input dataset chunk.
         nodata (int or float, optional): Nodata value. If None, will be inferred
-            from input attributes.
+            from input attributes, else the dtype default (NaN for float32, -999
+            for int16, 0 for uint16). Warns if it differs from the attributes.
         scale (float, optional): Scaling factor for integer arrays. Default is 1.
         offset (float, optional): Offset for integer arrays. Default is 0.
         eps (float, optional): Convergence threshold. Default is 1e-6.
         maxiters (int, optional): Maximum number of iterations. Default is 1000.
         num_threads (int, optional): Number of threads to use. Default is 1.
         dim (str, optional): Name of the time/spec dimension. Default is "time".
-        is_float (bool, optional): If True, input is assumed to be float32, else
-            integer. Default is True.
 
     Returns:
         xr.Dataset: Dataset containing geomedian, emad, smad, bcmad, and count
@@ -171,30 +178,37 @@ def geomedian_block_processor(
     if not band_names:
         raise ValueError("Input dataset must contain at least one data variable.")
 
-    if nodata is None:
-        nodata = input.attrs.get("nodata", None)
-
-    if nodata is None:
-        # Grab the nodata value from our input array
-        nodata_vals = {dv.attrs.get("nodata", None) for dv in input.data_vars.values()}
-        if len(nodata_vals) > 1:
-            # Check for the nan case... nans are not equal to themselves
-            string_vals = {str(v) for v in nodata_vals}
-            if len(string_vals) == 1 and string_vals.pop() == "nan":
-                nodata = np.nan
-            else:
-                raise ValueError(
-                    "Data arrays have more than 1 nodata value across them", nodata_vals
-                )
-        elif len(nodata_vals) == 1:
-            nodata = nodata_vals.pop()
-
-    if nodata is None:
-        # TODO: What about float nodata values that are not np.nan?
-        nodata = np.nan if is_float else 0
-
     band_arrays = [input[name].transpose(dim, "y", "x").data for name in band_names]
     dtype = band_arrays[0].dtype
+
+    if dtype not in _DEFAULT_NODATA:
+        raise TypeError(
+            "input: expected dtype to be one of "
+            f"{{np.float32}}, {{np.int16}}, {{np.uint16}}, found {dtype}."
+        )
+
+    data_nodata = input.attrs.get("nodata")  # From dataset attributes
+    if data_nodata is None:  # Try (agreeing) band attributes
+        nodata_vals = {dv.attrs.get("nodata") for dv in input.data_vars.values()}
+        if len({str(v) for v in nodata_vals}) > 1:  # str() because NaN != NaN
+            raise ValueError(
+                "Data arrays have more than 1 nodata value across them", nodata_vals
+            )
+        data_nodata = nodata_vals.pop()
+
+    if nodata is None:  # No input parameter, use the data's
+        nodata = data_nodata
+    elif data_nodata is not None and not np.array_equal(
+        nodata, data_nodata, equal_nan=True
+    ):
+        warnings.warn(
+            f"nodata={nodata!r} differs from the data's nodata={data_nodata!r}; "
+            "using the input parameter.",
+            stacklevel=2,
+        )
+
+    if nodata is None:  # Still None, fallback to the dtype default
+        nodata = _DEFAULT_NODATA[dtype]
 
     if dtype == np.float32:
         gm_data, mads, count_good = _geomedian_bands(
@@ -204,14 +218,9 @@ def geomedian_block_processor(
         gm_data, mads, count_good = _geomedian_bands_int16(
             band_arrays, maxiters, eps, num_threads, int(nodata), scale, offset
         )
-    elif dtype == np.uint16:
+    else:  # uint16
         gm_data, mads, count_good = _geomedian_bands_uint16(
             band_arrays, maxiters, eps, num_threads, int(nodata), scale, offset
-        )
-    else:
-        raise TypeError(
-            "input: expected dtype to be one of "
-            f"{{np.float32}}, {{np.int16}}, {{np.uint16}}, found {dtype}."
         )
 
     dims_2d = ("y", "x")
@@ -257,7 +266,6 @@ def geomedian_with_mads(
     maxiters: int = 1000,
     num_threads: int = 1,
     work_chunks: tuple[int, int] = (100, 100),
-    is_float: bool = True,  # TODO: Infer if possible
     nodata: float | None = None,
 ) -> xr.Dataset:
     """Compute Geomedian on Dask backed Dataset.
@@ -271,15 +279,13 @@ def geomedian_with_mads(
             value range. Default is 1.0.
         offset (float, optional): See scale param above. Default is 0.0.
         eps (float, optional): Termination criteria passed on to geomedian
-            algorithm. Default is None.
+            algorithm. Default is 1e-4 for float data and 0.1 for integer data.
         maxiters (int, optional): Maximum number of iterations done per output
             pixel. Default is 1000.
         num_threads (int, optional): Configure internal concurrency of the
             Geomedian computation. Default is 1.
         work_chunks (tuple of int, optional): Default is (100, 100), only
             applicable when input is Dataset.
-        is_float (bool, optional): If True, input is assumed to be float32, if
-            False, input is integer. Default is True.
         nodata (int or float, optional): Nodata value to use, if not provided it
             will be taken from input attributes.
 
@@ -298,10 +304,9 @@ def geomedian_with_mads(
 
     chunked = src.chunk({"y": ny, "x": nx, dim: -1})
 
-    # Check the dtype of the first data variable
-    is_float = next(iter(src.dtypes.values())) == "f"
-
     if eps is None:
+        # Check the dtype of the first data variable
+        is_float = np.issubdtype(next(iter(src.dtypes.values())), np.floating)
         # Is it sensible having a float for an int array?
         eps = 1e-4 if is_float else 0.1
 
@@ -314,7 +319,6 @@ def geomedian_with_mads(
             "maxiters": maxiters,
             "num_threads": num_threads,
             "dim": dim,
-            "is_float": is_float,
             "nodata": nodata,
         },
     )
