@@ -218,3 +218,21 @@ def test_numpy_nodata_none_uses_default(dtype, nodata):
     gm, _ = geomedian(arr, nodata=None)
     assert (gm[0, 0] == nodata).all()
     assert (gm[1, 1] == 1).all()
+
+
+def test_numpy_float32_warns_on_non_nan_nodata():
+    arr = np.ones((2, 2, 2, 3), dtype=np.float32)
+    with pytest.warns(UserWarning, match="float32"):
+        geomedian(arr, nodata=-999)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        geomedian(arr, nodata=np.nan)
+        geomedian(arr, nodata=None)
+
+
+def test_numpy_int16_accepts_float_nodata():
+    arr = np.ones((2, 2, 2, 3), dtype=np.int16)
+    arr[0, 0] = -999
+    gm, _ = geomedian(arr, nodata=-999.0)
+    assert (gm[0, 0] == -999).all()
+    assert (gm[1, 1] == 1).all()

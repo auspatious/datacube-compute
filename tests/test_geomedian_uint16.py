@@ -1,63 +1,48 @@
+from functools import partial
+
 import numpy as np
 import pytest
 
 from datacube_compute import geomedian
 
+NODATA = 11_111
+run = partial(
+    geomedian, maxiters=1000, eps=1e-5, num_threads=1, nodata=NODATA, scale=1 / 10_000
+)
+
 
 @pytest.fixture
-def arr(kwargs):
+def arr():
     xx = np.random.randint(0, 10_000, size=(100, 100, 10, 50), dtype=np.uint16)
     mask = np.random.random((100, 100, 10, 50)) < 0.01
-    xx[mask] = kwargs["nodata"]
+    xx[mask] = NODATA
     return xx
 
 
-@pytest.fixture
-def kwargs():
-    return {
-        "maxiters": 1000,
-        "eps": 1e-5,
-        "num_threads": 1,
-        "nodata": 11_111,
-        "scale": 1 / 10_000,
-    }
+def test_benchmark_uint16(benchmark, arr):
+    benchmark(run, arr)
 
 
-@pytest.fixture
-def kwargs_parallel():
-    return {
-        "maxiters": 1000,
-        "eps": 1e-5,
-        "num_threads": 4,
-        "nodata": 11_111,
-        "scale": 1 / 10_000,
-    }
+def test_benchmark_parallel_uint16(benchmark, arr):
+    benchmark(run, arr, num_threads=4)
 
 
-def test_benchmark_uint16(benchmark, arr, kwargs):
-    benchmark(geomedian, arr, **kwargs)
-
-
-def test_benchmark_parallel_uint16(benchmark, arr, kwargs_parallel):
-    benchmark(geomedian, arr, **kwargs_parallel)
-
-
-def test_accuracy(arr, kwargs):
+def test_accuracy(arr):
     arr_f32 = arr.astype(np.float32)
-    arr_f32[arr == kwargs["nodata"]] = np.nan
-    gm_1, mads_1 = geomedian(arr, **kwargs)
-    gm_2, mads_2 = geomedian(arr_f32, **kwargs)
+    arr_f32[arr == NODATA] = np.nan
+    gm_1, mads_1 = run(arr)
+    gm_2, mads_2 = run(arr_f32, nodata=None)
 
     assert (np.abs(gm_1 - gm_2) <= 0.5).all()
     assert (mads_1 == mads_2).all()
 
 
-def test_novalid_measurements(arr, kwargs):
+def test_novalid_measurements(arr):
     arr_bad = arr.copy()
-    arr_bad[1, 2, :, :] = kwargs["nodata"]
+    arr_bad[1, 2, :, :] = NODATA
 
-    gm_1, mads_1 = geomedian(arr, **kwargs)
-    gm_2, mads_2 = geomedian(arr_bad, **kwargs)
+    gm_1, mads_1 = run(arr)
+    gm_2, mads_2 = run(arr_bad)
 
     assert (gm_1[:1, :2, :] == gm_2[:1, :2, :]).all()
     assert (gm_1[2:, 3:, :] == gm_2[2:, 3:, :]).all()
@@ -66,7 +51,7 @@ def test_novalid_measurements(arr, kwargs):
     assert (gm_1[1, :2, :] == gm_2[1, :2, :]).all()
     assert (gm_1[:1, 2, :] == gm_2[:1, 2, :]).all()
     assert (gm_1[2:, 2, :] == gm_2[2:, 2, :]).all()
-    assert (gm_2[1, 2, :] == kwargs["nodata"]).all()
+    assert (gm_2[1, 2, :] == NODATA).all()
 
     assert (mads_1[:1, :2, :] == mads_2[:1, :2, :]).all()
     assert (mads_1[2:, 3:, :] == mads_2[2:, 3:, :]).all()
@@ -78,29 +63,26 @@ def test_novalid_measurements(arr, kwargs):
     assert np.isnan(mads_2[1, 2, :]).all()
 
 
-def test_offset(arr, kwargs):
+def test_offset(arr):
     arr_f32 = arr.astype(np.float32)
-    arr_f32[arr == kwargs["nodata"]] = np.nan
+    arr_f32[arr == NODATA] = np.nan
 
-    args_1 = kwargs.copy()
-    args_1["offset"] = np.float32(100.0)
-
-    gm_1, mads_1 = geomedian(arr, **args_1)
-    gm_2, mads_2 = geomedian(arr_f32, **args_1)
+    gm_1, mads_1 = run(arr, offset=np.float32(100.0))
+    gm_2, mads_2 = run(arr_f32, nodata=None, offset=np.float32(100.0))
 
     assert (np.abs(gm_1 - gm_2) <= 0.5).all()
     assert (mads_1 == mads_2).all()
 
 
 # See test_single_observation in test_geomedian.py for explanation
-def test_single_observation(arr, kwargs):
+def test_single_observation(arr):
     obs = np.arange(100, 100 + arr.shape[2], dtype=arr.dtype)
     arr_single = arr.copy()
-    arr_single[1, 2, :, :] = kwargs["nodata"]
+    arr_single[1, 2, :, :] = NODATA
     arr_single[1, 2, :, 7] = obs
 
-    gm_1, mads_1 = geomedian(arr, **kwargs)
-    gm_2, mads_2 = geomedian(arr_single, **kwargs)
+    gm_1, mads_1 = run(arr)
+    gm_2, mads_2 = run(arr_single)
 
     assert (gm_2[1, 2, :] == obs).all()
     assert np.isnan(mads_2[1, 2, :]).all()
