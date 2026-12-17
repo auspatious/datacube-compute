@@ -15,7 +15,7 @@ Install [Rust](https://rustup.rs/) and [uv](https://docs.astral.sh/uv/), then cl
 ```bash
 curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain stable -y
 curl -LsSf https://astral.sh/uv/install.sh | sh
-git clone https://github.com/auspatious/datacube-compute.git
+git clone https://github.com/opendatacube/datacube-compute.git
 cd datacube-compute
 uv sync
 ```
@@ -55,6 +55,6 @@ Some references for the algorithms include:
 
 ## Documentation
 
-Hosted at: [https://auspatious.github.io/datacube-compute/](https://auspatious.github.io/datacube-compute/)
+Hosted at: [https://opendatacube.github.io/datacube-compute/](https://opendatacube.github.io/datacube-compute/)
 
 To run locally: `zensical serve`

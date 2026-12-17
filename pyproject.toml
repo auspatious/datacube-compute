@@ -28,10 +28,10 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/auspatious/datacube-compute"
-Repository = "https://github.com/auspatious/datacube-compute"
-Documentation = "https://auspatious.github.io/datacube-compute/"
-Issues = "https://github.com/auspatious/datacube-compute/issues"
+Homepage = "https://github.com/opendatacube/datacube-compute"
+Repository = "https://github.com/opendatacube/datacube-compute"
+Documentation = "https://opendatacube.github.io/datacube-compute/"
+Issues = "https://github.com/opendatacube/datacube-compute/issues"
 
 [dependency-groups]
 dev = [
