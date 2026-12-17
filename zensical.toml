@@ -1,6 +1,6 @@
 [project]
 site_name = "datacube-compute"
-repo_url = "https://github.com/auspatious/datacube-compute"
+repo_url = "https://github.com/opendatacube/datacube-compute"
 repo_name = "GitHub"
 
 nav = [
