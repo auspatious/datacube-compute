@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797499147209,
+  "lastUpdate": 1797500894722,
   "repoUrl": "https://github.com/opendatacube/datacube-compute",
   "entries": {
     "datacube-compute Benchmarks": [
@@ -768,6 +768,198 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.0004927451689363563",
             "extra": "mean: 27.359577416664788 msec\nrounds: 36"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "will.jones@hotmail.co.nz",
+            "name": "willjnz",
+            "username": "willjnz"
+          },
+          "committer": {
+            "email": "alexgleith@gmail.com",
+            "name": "Alex Leith",
+            "username": "alexgleith"
+          },
+          "distinct": true,
+          "id": "862ceae8bf368c3f672656aeb54827266ad2fb71",
+          "message": "Simplify test calls and add geomedian nodata tests\n\nCo-authored-by: Alex Leith <alex@auspatious.com>",
+          "timestamp": "2026-12-17T20:46:02+11:00",
+          "tree_id": "4e568486047e2a830d1afe7d1c94aaf54be5d3d4",
+          "url": "https://github.com/opendatacube/datacube-compute/commit/862ceae8bf368c3f672656aeb54827266ad2fb71"
+        },
+        "date": 1797500894090,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/test_benchmarks.py::test_benchmark_large_f32",
+            "value": 1.004253140191409,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0021018948554537196",
+            "extra": "mean: 995.7648724000023 msec\nrounds: 5"
+          },
+          {
+            "name": "tests/test_benchmarks.py::test_benchmark_large_f32_parallel",
+            "value": 2.637472877468574,
+            "unit": "iter/sec",
+            "range": "stddev: 0.002237158495354656",
+            "extra": "mean: 379.15081839999516 msec\nrounds: 5"
+          },
+          {
+            "name": "tests/test_benchmarks.py::test_benchmark_large_u16",
+            "value": 0.9822751461532329,
+            "unit": "iter/sec",
+            "range": "stddev: 0.005432822283264228",
+            "extra": "mean: 1.0180446933999918 sec\nrounds: 5"
+          },
+          {
+            "name": "tests/test_benchmarks.py::test_benchmark_large_u16_parallel",
+            "value": 2.6007364578248366,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0015101760267028793",
+            "extra": "mean: 384.5064719999982 msec\nrounds: 5"
+          },
+          {
+            "name": "tests/test_benchmarks.py::test_benchmark_realistic_f32",
+            "value": 12.333533386724291,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00017664429908642828",
+            "extra": "mean: 81.07976592307207 msec\nrounds: 13"
+          },
+          {
+            "name": "tests/test_benchmarks.py::test_benchmark_realistic_f32_parallel",
+            "value": 32.805690712906824,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004307498509356203",
+            "extra": "mean: 30.482516242420324 msec\nrounds: 33"
+          },
+          {
+            "name": "tests/test_benchmarks.py::test_benchmark_realistic_u16",
+            "value": 12.327120549918044,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0005699844571829115",
+            "extra": "mean: 81.12194538461364 msec\nrounds: 13"
+          },
+          {
+            "name": "tests/test_benchmarks.py::test_benchmark_realistic_u16_parallel",
+            "value": 32.343327788179664,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0005516064260273723",
+            "extra": "mean: 30.91827799999802 msec\nrounds: 33"
+          },
+          {
+            "name": "tests/test_benchmarks.py::test_benchmark_fiji_block_processor",
+            "value": 14.680044970067861,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004177747862773645",
+            "extra": "mean: 68.11968233332853 msec\nrounds: 15"
+          },
+          {
+            "name": "tests/test_benchmarks.py::test_benchmark_fiji_block_processor_parallel",
+            "value": 32.75890237342809,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0005290853242668327",
+            "extra": "mean: 30.52605330302933 msec\nrounds: 33"
+          },
+          {
+            "name": "tests/test_benchmarks.py::test_benchmark_fiji_contiguous",
+            "value": 19.371498904859102,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0006920618305608788",
+            "extra": "mean: 51.622231449997 msec\nrounds: 20"
+          },
+          {
+            "name": "tests/test_benchmarks.py::test_benchmark_fiji_contiguous_parallel",
+            "value": 48.235681517554575,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000502766951313698",
+            "extra": "mean: 20.731540812501354 msec\nrounds: 48"
+          },
+          {
+            "name": "tests/test_geomedian.py::test_benchmark",
+            "value": 26.25822841704066,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003414034787758658",
+            "extra": "mean: 38.083300370372115 msec\nrounds: 27"
+          },
+          {
+            "name": "tests/test_geomedian.py::test_benchmark_parallel",
+            "value": 70.58950559676117,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0002528823700244738",
+            "extra": "mean: 14.166411728571202 msec\nrounds: 70"
+          },
+          {
+            "name": "tests/test_geomedian_int16.py::test_benchmark_int16",
+            "value": 25.934417469658584,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004596292146843129",
+            "extra": "mean: 38.558799370370615 msec\nrounds: 27"
+          },
+          {
+            "name": "tests/test_geomedian_int16.py::test_benchmark_parallel_int16",
+            "value": 68.69914175384831,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003027105959731535",
+            "extra": "mean: 14.556222602940787 msec\nrounds: 68"
+          },
+          {
+            "name": "tests/test_geomedian_uint16.py::test_benchmark_uint16",
+            "value": 25.679154845144996,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00031330408132497907",
+            "extra": "mean: 38.942091592592426 msec\nrounds: 27"
+          },
+          {
+            "name": "tests/test_geomedian_uint16.py::test_benchmark_parallel_uint16",
+            "value": 68.45662981362334,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00029269581830436203",
+            "extra": "mean: 14.607788942028712 msec\nrounds: 69"
+          },
+          {
+            "name": "tests/test_percentile.py::test_benchmark_percentile[int8]",
+            "value": 69.4205658358872,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00004043779142018369",
+            "extra": "mean: 14.404953171428149 msec\nrounds: 70"
+          },
+          {
+            "name": "tests/test_percentile.py::test_benchmark_percentile[uint8]",
+            "value": 70.50298469718823,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000051843536557045564",
+            "extra": "mean: 14.183796676055923 msec\nrounds: 71"
+          },
+          {
+            "name": "tests/test_percentile.py::test_benchmark_percentile[int16]",
+            "value": 70.20881580158105,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000053145590564676114",
+            "extra": "mean: 14.243225563384032 msec\nrounds: 71"
+          },
+          {
+            "name": "tests/test_percentile.py::test_benchmark_percentile[uint16]",
+            "value": 70.12208232805715,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00017754158635705997",
+            "extra": "mean: 14.260842901407699 msec\nrounds: 71"
+          },
+          {
+            "name": "tests/test_percentile.py::test_benchmark_percentile[float32]",
+            "value": 31.343362817641733,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00013260189253294757",
+            "extra": "mean: 31.904681250001232 msec\nrounds: 32"
+          },
+          {
+            "name": "tests/test_percentile.py::test_benchmark_percentile[float64]",
+            "value": 30.679795192336616,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00008291292131502317",
+            "extra": "mean: 32.59474170967693 msec\nrounds: 31"
           }
         ]
       }
