@@ -36,38 +36,38 @@ _DEFAULT_NODATA = {
 }
 
 
-# TODO: remove kwargs: Any if possible. Be explicit.
-def geomedian(in_array: np.ndarray, **kwargs: Any) -> np.ndarray:
+def geomedian(
+    in_array: np.ndarray,
+    *,  # All following arguments must be specified as keyword arguments
+    maxiters: int = 1000,
+    eps: float = 1e-6,
+    num_threads: int = 1,
+    scale: float = 1.0,
+    offset: float = 0.0,
+    nodata: float | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Compute the geomedian of a 4D array (y, x, band, time).
 
     Args:
         in_array (np.ndarray): Input array with shape (y, x, band, time).
-        **kwargs: Additional keyword arguments for geomedian computation.
-            - num_threads (int, optional): Number of threads to use. Default is 1.
-            - eps (float, optional): Convergence threshold. Default is 1e-6.
-            - maxiters (int, optional): Maximum number of iterations.
-              Default is 1000.
-            - scale (float, optional): Scaling factor for integer arrays.
-              Default is 1.0.
-            - offset (float, optional): Offset for integer arrays. Default is 0.0.
-            - nodata (int or float, optional): Nodata value for the array.
-              Default is NaN for float32, -999 for int16 and 0 for uint16
-              (for float32, nodata is always NaN).
+        maxiters (int, optional): Maximum number of iterations. Default is 1000.
+        eps (float, optional): Convergence threshold. Default is 1e-6.
+        num_threads (int, optional): Number of threads to use. Default is 1.
+        scale (float, optional): Scaling factor for integer arrays. Default is 1.0.
+        offset (float, optional): Offset for integer arrays. Default is 0.0.
+        nodata (int or float, optional): Nodata value for integer arrays. Default
+            is -999 for int16 and 0 for uint16. Ignored for float32, where nodata
+            is always NaN.
 
     Returns:
-        np.ndarray: Geomedian array with shape (y, x, band).
+        tuple[np.ndarray, np.ndarray]: Tuple of `(geomedian, mads)` where
+            `geomedian` has shape `(y, x, band)` and `mads` has shape `(y, x, 3)`.
 
     Raises:
         ValueError: If input array does not have 4 dimensions.
         TypeError: If input dtype is not supported.
 
     """
-    kwargs.setdefault("num_threads", 1)
-    kwargs.setdefault("eps", 1e-6)
-    kwargs.setdefault("maxiters", 1000)
-    kwargs.setdefault("scale", 1.0)
-    kwargs.setdefault("offset", 0.0)
-
     if len(in_array.shape) != 4:
         raise ValueError(
             "in_array: expected array to have 4 dimensions in format"
@@ -80,39 +80,24 @@ def geomedian(in_array: np.ndarray, **kwargs: Any) -> np.ndarray:
             f"{{np.float32}}, {{np.int16}}, {{np.uint16}}, found {in_array.dtype}."
         )
 
-    nodata = (
-        _DEFAULT_NODATA[in_array.dtype]
-        if kwargs.get("nodata") is None
-        else kwargs["nodata"]
-    )
-
     if in_array.dtype == np.float32:
-        return _geomedian(
-            in_array,
-            kwargs["maxiters"],
-            kwargs["eps"],
-            kwargs["num_threads"],
-            kwargs["scale"],
-            kwargs["offset"],
-        )
+        if nodata is not None and not _is_nan(nodata):
+            warnings.warn(
+                f"float32 inputs always use NaN as nodata; ignoring nodata={nodata!r} "
+                "and using NaN.",
+                stacklevel=2,
+            )
+        return _geomedian(in_array, maxiters, eps, num_threads, scale, offset)
+
+    if nodata is None:
+        nodata = _DEFAULT_NODATA[in_array.dtype]
+
     if in_array.dtype == np.int16:
         return _geomedian_int16(
-            in_array,
-            kwargs["maxiters"],
-            kwargs["eps"],
-            kwargs["num_threads"],
-            nodata,
-            kwargs["scale"],
-            kwargs["offset"],
+            in_array, maxiters, eps, num_threads, int(nodata), scale, offset
         )
     return _geomedian_uint16(
-        in_array,
-        kwargs["maxiters"],
-        kwargs["eps"],
-        kwargs["num_threads"],
-        nodata,
-        kwargs["scale"],
-        kwargs["offset"],
+        in_array, maxiters, eps, num_threads, int(nodata), scale, offset
     )
 
 
