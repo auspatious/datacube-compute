@@ -37,6 +37,7 @@ Issues = "https://github.com/opendatacube/datacube-compute/issues"
 dev = [
     "pytest",
     "pytest-benchmark",
+    "dask[array]",
     "mkdocstrings-python",
     "zensical",
     "zarr>=3",
