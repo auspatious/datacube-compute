@@ -8,6 +8,70 @@ A library with fast implementations of algorithms for processing satellite image
 pip install datacube-compute
 ```
 
+For Dask-backed processing with `geomedian_with_mads`, also install `dask[array]`.
+
+## Usage
+
+### Geomedian & MADs on an `xarray.Dataset`
+
+Use `geomedian_with_mads` for Dask-backed datasets, or `geomedian_block_processor` to process a single in-memory `xarray.Dataset` chunk directly without Dask:
+
+```python
+import numpy as np
+import xarray as xr
+from datacube_compute import geomedian_with_mads
+
+rng = np.random.default_rng(0)
+ds = xr.Dataset(
+    {
+        band: (("time", "y", "x"), rng.integers(100, 5000, (10, 64, 64), dtype=np.uint16))
+        for band in ("red", "green", "blue")
+    },
+    coords={"y": np.arange(64), "x": np.arange(64)},
+    attrs={"nodata": 0},
+)
+
+result = geomedian_with_mads(ds, scale=1 / 10_000, work_chunks=(32, 32)).compute()
+```
+
+The returned `xarray.Dataset` contains each input band's geomedian plus `emad`, `smad`, `bcmad`, and `count` (valid observation count per pixel).
+
+### Geomedian & MADs on a NumPy array
+
+`geomedian` operates on 4D arrays with shape `(y, x, band, time)` and returns `(geomedian, mads)`:
+
+```python
+import numpy as np
+from datacube_compute import geomedian
+
+arr = np.random.default_rng(0).random((32, 32, 3, 10), dtype=np.float32)
+gm, mads = geomedian(arr, num_threads=4)
+# gm shape: (32, 32, 3), mads shape: (32, 32, 3) -> [emad, smad, bcmad]
+```
+
+### Temporal percentiles
+
+`percentile` computes quantiles in `[0.0, 1.0]` along the first axis `(time, ...)`:
+
+```python
+import numpy as np
+from datacube_compute import percentile
+
+arr = np.random.default_rng(0).integers(0, 5000, (10, 32, 32), dtype=np.uint16)
+p = percentile(arr, [0.1, 0.5, 0.9], nodata=0)
+# p shape: (3, 32, 32)
+```
+
+### Supported dtypes & `nodata` defaults
+
+| Dtype | `geomedian` / `xarray` default `nodata` | Notes |
+| --- | --- | --- |
+| `float32` | `NaN` | `nodata` is always `NaN` |
+| `int16` | `-999` | ODC/DEA ARD convention |
+| `uint16` | `0` | Landsat Collection 2 / Sentinel-2 L2A convention |
+
+For `xarray.Dataset` inputs, `nodata` is inferred from dataset or band `attrs["nodata"]` when present and falls back to the dtype default above; passing an explicit `nodata` overrides the attributes (emitting a warning if they differ). `percentile` also supports `int8`, `uint8`, and `float64`.
+
 ## Development
 
 Install [Rust](https://rustup.rs/) and [uv](https://docs.astral.sh/uv/), then clone and install.
