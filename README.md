@@ -31,7 +31,9 @@ ds = xr.Dataset(
     attrs={"nodata": 0},
 )
 
-result = geomedian_with_mads(ds, scale=1 / 10_000, work_chunks=(32, 32)).compute()
+result = geomedian_with_mads(
+    ds, scale=1 / 10_000, eps=1e-4, work_chunks=(32, 32)
+).compute()
 ```
 
 The returned `xarray.Dataset` contains each input band's geomedian plus `emad`, `smad`, `bcmad`, and `count` (valid observation count per pixel).
@@ -71,6 +73,11 @@ p = percentile(arr, [0.1, 0.5, 0.9], nodata=0)
 | `uint16` | `0` | Landsat Collection 2 / Sentinel-2 L2A convention |
 
 For `xarray.Dataset` inputs, `nodata` is inferred from dataset or band `attrs["nodata"]` when present and falls back to the dtype default above; passing an explicit `nodata` overrides the attributes (emitting a warning if they differ). `percentile` also supports `int8`, `uint8`, and `float64`.
+
+### Examples
+
+- **Sentinel-2 notebook:** See [`notebooks/Test_GeoMAD.ipynb`](https://github.com/opendatacube/datacube-compute/blob/main/notebooks/Test_GeoMAD.ipynb) for a simple walkthrough loading 3 months of Sentinel-2 L2A data, masking clouds with `scl`, and computing GeoMAD with Dask.
+- **Full-scale production pipeline:** See [Digital Earth Pacific's `dep-geomad`](https://github.com/digitalearthpacific/dep-geomad) for an end-to-end production workflow using `datacube-compute` across Sentinel-2, Sentinel-1, and Landsat.
 
 ## Development
 
