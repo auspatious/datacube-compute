@@ -24,7 +24,10 @@ from datacube_compute import geomedian_with_mads
 rng = np.random.default_rng(0)
 ds = xr.Dataset(
     {
-        band: (("time", "y", "x"), rng.integers(100, 5000, (10, 64, 64), dtype=np.uint16))
+        band: (
+            ("time", "y", "x"),
+            rng.integers(100, 5000, (10, 64, 64), dtype=np.uint16),
+        )
         for band in ("red", "green", "blue")
     },
     coords={"y": np.arange(64), "x": np.arange(64)},
