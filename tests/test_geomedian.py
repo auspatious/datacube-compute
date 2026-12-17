@@ -1,3 +1,5 @@
+from functools import partial
+
 import numpy as np
 import pytest
 
@@ -56,30 +58,23 @@ def arr():
     return xx
 
 
-@pytest.fixture
-def kwargs():
-    return {"maxiters": 1000, "eps": 1e-5, "num_threads": 1}
+MAXITERS = 1000
+EPS = 1e-5
+run = partial(geomedian, maxiters=MAXITERS, eps=EPS, num_threads=1)
 
 
-@pytest.fixture
-def kwargs_parallel():
-    return {"maxiters": 1000, "eps": 1e-5, "num_threads": 4}
+def test_benchmark(benchmark, arr):
+    benchmark(run, arr)
 
 
-def test_benchmark(benchmark, arr, kwargs):
-    benchmark(geomedian, arr, **kwargs)
+def test_benchmark_parallel(benchmark, arr):
+    benchmark(run, arr, num_threads=4)
 
 
-def test_benchmark_parallel(benchmark, arr, kwargs_parallel):
-    benchmark(geomedian, arr, **kwargs_parallel)
-
-
-def test_accuracy(arr, kwargs):
+def test_accuracy(arr):
     sub = arr[:10, :10]
-    gm_rust, mads_rust = geomedian(sub, **kwargs)
-    gm_ref, mads_ref = _np_geomedian_with_mads(
-        sub, maxiters=kwargs["maxiters"], eps=kwargs["eps"]
-    )
+    gm_rust, mads_rust = run(sub)
+    gm_ref, mads_ref = _np_geomedian_with_mads(sub, maxiters=MAXITERS, eps=EPS)
     tolerance_geomedian = 1e-5  # 0.001%
     np.testing.assert_allclose(
         gm_rust, gm_ref, rtol=tolerance_geomedian, atol=tolerance_geomedian
@@ -90,12 +85,12 @@ def test_accuracy(arr, kwargs):
     )
 
 
-def test_novalid_measurements(arr, kwargs):
+def test_novalid_measurements(arr):
     arr_bad = arr.copy()
     arr_bad[1, 2, :, :] = np.nan
 
-    gm_1, mads_1 = geomedian(arr, **kwargs)
-    gm_2, mads_2 = geomedian(arr_bad, **kwargs)
+    gm_1, mads_1 = run(arr)
+    gm_2, mads_2 = run(arr_bad)
 
     for arr_1, arr_2 in [(gm_1, gm_2), (mads_1, mads_2)]:
         assert (arr_1[:1, :2, :] == arr_2[:1, :2, :]).all()
@@ -108,25 +103,23 @@ def test_novalid_measurements(arr, kwargs):
         assert np.isnan(arr_2[1, 2, :]).all()
 
 
-def test_transform(arr, kwargs):
-    args_1 = kwargs.copy()
+def test_transform(arr):
+    scale = np.float32(11.0)
+    offset = np.float32(3.0)
 
-    args_1["scale"] = np.float32(11.0)
-    args_1["offset"] = np.float32(3.0)
-
-    arr_1 = args_1["scale"] * arr + args_1["offset"]
+    arr_1 = scale * arr + offset
 
     # passing the transform params should have the same result
-    gm_1, _ = geomedian(arr, **args_1)
-    gm_2, _ = geomedian(arr_1, **kwargs)
+    gm_1, _ = run(arr, scale=scale, offset=offset)
+    gm_2, _ = run(arr_1)
 
-    inv_scale = np.float32(1.0) / args_1["scale"]
-    gm_2 = inv_scale * (gm_2 - args_1["offset"])
+    inv_scale = np.float32(1.0) / scale
+    gm_2 = inv_scale * (gm_2 - offset)
 
     assert (gm_1 == gm_2).all()
 
 
-def test_single_observation(arr, kwargs):
+def test_single_observation(arr):
     """One observation: gm returns it, MADs are NaN, and other pixels are unchanged."""
     num_bands = arr.shape[2]  # 10 bands
     # 10 band values linearly spaced between 0.1 and 1.0 for the single observation
@@ -140,8 +133,8 @@ def test_single_observation(arr, kwargs):
 
     # Run geomedian on the original data as a reference, and on the modified data.
     # Returns gm (shape=(y=100, x=100, bands=10)), mads (shape=(y=100, x=100, bands=3))
-    gm_1, mads_1 = geomedian(arr, **kwargs)
-    gm_2, mads_2 = geomedian(arr_single, **kwargs)
+    gm_1, mads_1 = run(arr)
+    gm_2, mads_2 = run(arr_single)
 
     # Assert the gm of a single observation is equal to the known single observation
     np.testing.assert_allclose(gm_2[1, 2, :], single_observation)
