@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from datacube_compute import geomedian, geomedian_block_processor, geomedian_with_mads
+from datacube_compute import geomedian, geomedian_with_mads
 
 
 def _ds(dtype, ds_attrs=None, band_attrs=({}, {})):
@@ -20,6 +20,11 @@ def _ds(dtype, ds_attrs=None, band_attrs=({}, {})):
     return ds
 
 
+def _run(ds, nodata=None):
+    """Run geomedian_with_mads, which resolves nodata, and compute the result."""
+    return geomedian_with_mads(ds, work_chunks=(2, 2), nodata=nodata).compute()
+
+
 # --- Defaults & attrs ---
 
 
@@ -27,7 +32,7 @@ def _ds(dtype, ds_attrs=None, band_attrs=({}, {})):
     ("dtype", "expected"), [(np.int16, -999), (np.uint16, 0), (np.float32, np.nan)]
 )
 def test_default_nodata_per_dtype(dtype, expected):
-    nodata = geomedian_block_processor(_ds(dtype))["b0"].attrs["nodata"]
+    nodata = _run(_ds(dtype))["b0"].attrs["nodata"]
     np.testing.assert_equal(nodata, expected)
 
 
@@ -49,7 +54,7 @@ def test_numpy_default_nodata(dtype, nodata):
     ids=["dataset_attrs", "band_attrs"],
 )
 def test_nodata_from_attrs(ds):
-    assert geomedian_block_processor(ds)["b0"].attrs["nodata"] == -1
+    assert _run(ds)["b0"].attrs["nodata"] == -1
 
 
 # --- Explicit overrides & warnings ---
@@ -58,7 +63,7 @@ def test_nodata_from_attrs(ds):
 def test_warns_on_mismatched_nodata():
     ds = _ds(np.int16, ds_attrs={"nodata": -1})
     with pytest.warns(UserWarning, match="differs"):
-        result = geomedian_block_processor(ds, nodata=5)
+        result = _run(ds, nodata=5)
     assert result["b0"].attrs["nodata"] == 5
     assert result.attrs["nodata"] == 5
     assert ds.attrs["nodata"] == -1
@@ -75,7 +80,7 @@ def test_warns_on_mismatched_nodata():
 def test_no_warning_on_matching_nodata(ds, nodata):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        geomedian_block_processor(ds, nodata=nodata)
+        _run(ds, nodata=nodata)
 
 
 @pytest.mark.parametrize(
@@ -86,18 +91,18 @@ def test_no_warning_on_matching_nodata(ds, nodata):
 def test_disagreeing_band_nodata_raises(band_attrs):
     ds = _ds(np.int16, band_attrs=band_attrs)
     with pytest.raises(ValueError, match="more than 1 nodata"):
-        geomedian_block_processor(ds)
+        _run(ds)
 
 
 def test_unsupported_dtype_raises():
     with pytest.raises(TypeError, match="found float64"):
-        geomedian_block_processor(_ds(np.float64))
+        _run(_ds(np.float64))
 
 
 def test_explicit_nodata_with_disagreeing_band_attrs():
     ds = _ds(np.int16, band_attrs=({"nodata": -1}, {"nodata": 0}))
     with pytest.warns(UserWarning, match="differs"):
-        result = geomedian_block_processor(ds, nodata=0)
+        result = _run(ds, nodata=0)
     assert result["b0"].attrs["nodata"] == 0
 
 
@@ -105,7 +110,7 @@ def test_explicit_nodata_with_partial_band_attrs():
     ds = _ds(np.int16, band_attrs=({"nodata": 0}, {}))
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        result = geomedian_block_processor(ds, nodata=0)
+        result = _run(ds, nodata=0)
     assert result["b0"].attrs["nodata"] == 0
 
 
@@ -124,14 +129,14 @@ def test_string_nodata_attr_matching(dtype, attr_val, nodata, expected):
     ds = _ds(dtype, ds_attrs={"nodata": attr_val})
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        result = geomedian_block_processor(ds, nodata=nodata)
+        result = _run(ds, nodata=nodata)
     np.testing.assert_equal(result["b0"].attrs["nodata"], expected)
 
 
 def test_string_nodata_attr_bogus_warns():
     ds = _ds(np.int16, ds_attrs={"nodata": "bogus"})
     with pytest.warns(UserWarning, match="differs"):
-        result = geomedian_block_processor(ds, nodata=-1)
+        result = _run(ds, nodata=-1)
     assert result["b0"].attrs["nodata"] == -1
 
 
@@ -139,7 +144,7 @@ def test_mixed_nan_string_and_float_band_attrs():
     ds = _ds(np.float32, band_attrs=({"nodata": "nan"}, {"nodata": np.nan}))
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        result = geomedian_block_processor(ds)
+        result = _run(ds)
     assert np.isnan(result["b0"].attrs["nodata"])
 
 
@@ -147,7 +152,7 @@ def test_float32_ignores_non_nan_nodata_param():
     ds = _ds(np.float32, ds_attrs={"nodata": np.nan})
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        result = geomedian_block_processor(ds, nodata=-999)
+        result = _run(ds, nodata=-999)
     assert len(caught) == 1
     msg = str(caught[0].message)
     assert "float32" in msg
@@ -158,18 +163,11 @@ def test_float32_ignores_non_nan_nodata_param():
 def test_float32_ignores_non_nan_nodata_attr():
     ds = _ds(np.float32, ds_attrs={"nodata": -999})
     with pytest.warns(UserWarning, match="float32"):
-        result = geomedian_block_processor(ds)
+        result = _run(ds)
     assert np.isnan(result["b0"].attrs["nodata"])
 
 
 # --- Deprecation & Dask ---
-
-
-def test_is_float_deprecated_block_processor():
-    ds = _ds(np.int16)
-    with pytest.warns(DeprecationWarning, match="is_float"):
-        result = geomedian_block_processor(ds, is_float=True)
-    assert result["b0"].attrs["nodata"] == -999
 
 
 def test_is_float_deprecated_geomedian_with_mads():

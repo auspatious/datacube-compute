@@ -268,53 +268,6 @@ def _geomedian_block(
     return xr.Dataset(data_vars, coords=coords, attrs=result_attrs)
 
 
-# From here: https://github.com/opendatacube/odc-algo/blob/add-rust-geomedian-impl/odc/algo/_geomedian.py
-def geomedian_block_processor(
-    input: xr.Dataset,
-    nodata: float | None = None,
-    scale: float = 1,
-    offset: float = 0,
-    eps: float = 1e-6,
-    maxiters: int = 1000,
-    num_threads: int = 1,
-    dim: str = "time",
-    is_float: bool | None = None,  # TODO(2027-12): remove deprecated is_float parameter
-) -> xr.Dataset:
-    """Process an xarray Dataset chunk to compute geomedian and MADS statistics.
-
-    Args:
-        input (xr.Dataset): Input dataset chunk.
-        nodata (int or float, optional): Nodata value. If None, will be inferred
-            from input attributes, else the dtype default (NaN for float32, -999
-            for int16, 0 for uint16). Warns if it differs from the attributes.
-            For float32 inputs, nodata is always NaN.
-        scale (float, optional): Scaling factor for integer arrays. Default is 1.
-        offset (float, optional): Offset for integer arrays. Default is 0.
-        eps (float, optional): Convergence threshold. Default is 1e-6.
-        maxiters (int, optional): Maximum number of iterations. Default is 1000.
-        num_threads (int, optional): Number of threads to use. Default is 1.
-        dim (str, optional): Name of the time/spec dimension. Default is "time".
-        is_float (bool, optional): Deprecated and ignored; data type is inferred
-            from the input.
-
-    Returns:
-        xr.Dataset: Dataset containing geomedian, emad, smad, bcmad, and count
-            arrays.
-
-    Raises:
-        ValueError: If input has no data variables, or multiple nodata values are
-            found in input data variables when nodata is None.
-        TypeError: If input dtype is not float32, int16, or uint16.
-
-    """
-    _warn_deprecated_is_float(is_float, stacklevel=3)
-    dtype = _validate_dataset_dtype(input)
-    resolved_nodata = _resolve_nodata(input, dtype, nodata, stacklevel=3)
-    return _geomedian_block(
-        input, resolved_nodata, scale, offset, eps, maxiters, num_threads, dim
-    )
-
-
 def geomedian_with_mads(
     src: xr.Dataset | xr.DataArray,
     scale: float = 1.0,

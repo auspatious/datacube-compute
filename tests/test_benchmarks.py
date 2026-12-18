@@ -4,7 +4,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from datacube_compute import geomedian, geomedian_block_processor
+from datacube_compute import geomedian
+from datacube_compute.geomad import _geomedian_block
 
 FIJI_ZARR_PATH = Path(__file__).parent / "data" / "fiji_s2_128x128.zarr"
 
@@ -146,7 +147,7 @@ def fiji_arr(fiji_ds):
 
 def test_benchmark_fiji_block_processor(benchmark, fiji_ds):
     benchmark(
-        geomedian_block_processor,
+        _geomedian_block,
         fiji_ds,
         nodata=0,
         scale=0.0001,
@@ -154,12 +155,13 @@ def test_benchmark_fiji_block_processor(benchmark, fiji_ds):
         eps=1e-4,
         maxiters=100,
         num_threads=1,
+        dim="time",
     )
 
 
 def test_benchmark_fiji_block_processor_parallel(benchmark, fiji_ds):
     benchmark(
-        geomedian_block_processor,
+        _geomedian_block,
         fiji_ds,
         nodata=0,
         scale=0.0001,
@@ -167,6 +169,7 @@ def test_benchmark_fiji_block_processor_parallel(benchmark, fiji_ds):
         eps=1e-4,
         maxiters=100,
         num_threads=4,
+        dim="time",
     )
 
 
@@ -205,7 +208,7 @@ def test_fiji_block_processor_matches_geomedian(fiji_ds, fiji_arr):
         "maxiters": 100,
         "num_threads": 4,
     }
-    res_ds = geomedian_block_processor(fiji_ds, **kw)
+    res_ds = _geomedian_block(fiji_ds, **kw, dim="time")
     gm, mads = geomedian(fiji_arr, **kw)
 
     for i, name in enumerate(fiji_ds.data_vars):
