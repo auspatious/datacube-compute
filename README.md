@@ -1,6 +1,10 @@
 # Datacube Compute
 
-A library with fast implementations of algorithms for processing satellite images.
+A library with fast implementations of algorithms for processing satellite images. Algorithms implemented:
+1. Geometric Median and Median Absolute Deviations.
+2. Percentiles
+
+The library has two parts. A Rust crate does the calculations. A Python package gives the interface that users call.
 
 ## Install
 
@@ -10,9 +14,34 @@ pip install datacube-compute
 
 For Dask-backed processing with `geomedian_with_mads`, also install `dask[array]`.
 
+## Algorithms
+
+### Geometric median (geomedian)
+
+A multi-band median: per pixel, the point with the smallest total distance to all observations, with bands as dimensions. Unlike a per-band median, it keeps the relationship between bands, and outliers such as clouds and shadows have little effect.
+
+- Computed with Weiszfeld's algorithm, starting from the mean and stopping when a step changes less than `eps` or after `maxiters` steps.
+- Values are transformed to `scale × value + offset` for the calculation, and the result is transformed back.
+
+### Median absolute deviations (MADs)
+
+How much a pixel varies over time: the median distance from each observation to the geomedian. Low means stable; high means change, such as crops or flooding.
+
+| Output  | Distance           | Measures                      |
+| ------- | ------------------ | ----------------------------- |
+| `emad`  | Euclidean          | Brightness and color change   |
+| `smad`  | Cosine (1 − cos θ) | Color change only             |
+| `bcmad` | Bray-Curtis        | Change relative to brightness |
+
+MADs are in the original value range. `geomedian_with_mads` also returns `count`, the number of observations valid in every band.
+
+### Percentiles
+
+Per pixel, nodata values are removed and the value at sorted position `p × (n − 1)` is selected, rounded to the nearest position. Here `p` is the percentile as a fraction from 0.0 to 1.0, and `n` is the number of valid values, so 0.5 is the median. Pixels with too few valid values return nodata.
+
 ## Usage
 
-### Geomedian & MADs on an `xarray.Dataset`
+### Geometric median & MADs on an `xarray.Dataset`
 
 Use `geomedian_with_mads` for Dask-backed datasets, or `geomedian_block_processor` to process a single in-memory `xarray.Dataset` chunk directly without Dask:
 
@@ -41,7 +70,7 @@ result = geomedian_with_mads(
 
 The returned `xarray.Dataset` contains each input band's geomedian plus `emad`, `smad`, `bcmad`, and `count` (valid observation count per pixel).
 
-### Geomedian & MADs on a NumPy array
+### Geometric median & MADs on a NumPy array
 
 `geomedian` operates on 4D arrays with shape `(y, x, band, time)` and returns `(geomedian, mads)`:
 
