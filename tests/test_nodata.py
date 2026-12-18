@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from datacube_compute import geomedian, geomedian_with_mads
+from datacube_compute import geomedian_mads, geomedian_mads_numpy, geomedian_with_mads
 
 
 def _ds(dtype, ds_attrs=None, band_attrs=({}, {})):
@@ -21,8 +21,8 @@ def _ds(dtype, ds_attrs=None, band_attrs=({}, {})):
 
 
 def _run(ds, nodata=None):
-    """Run geomedian_with_mads, which resolves nodata, and compute the result."""
-    return geomedian_with_mads(ds, work_chunks=(2, 2), nodata=nodata).compute()
+    """Run geomedian_mads, which resolves nodata, and compute the result."""
+    return geomedian_mads(ds, work_chunks=(2, 2), nodata=nodata).compute()
 
 
 # --- Defaults & attrs ---
@@ -40,7 +40,7 @@ def test_default_nodata_per_dtype(dtype, expected):
 def test_numpy_default_nodata(dtype, nodata):
     arr = np.ones((2, 2, 2, 3), dtype=dtype)
     arr[0, 0] = nodata  # One pixel with no valid observations
-    gm, _ = geomedian(arr)
+    gm, _ = geomedian_mads_numpy(arr)
     assert (gm[0, 0] == nodata).all()
     assert (gm[1, 1] == 1).all()
 
@@ -170,11 +170,11 @@ def test_float32_ignores_non_nan_nodata_attr():
 # --- Deprecation & Dask ---
 
 
-def test_is_float_deprecated_geomedian_with_mads():
+def test_is_float_deprecated():
     ds = _ds(np.int16)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        result = geomedian_with_mads(ds, work_chunks=(2, 2), is_float=True).compute()
+        result = geomedian_mads(ds, work_chunks=(2, 2), is_float=True).compute()
     dep_warnings = [w for w in caught if issubclass(w.category, DeprecationWarning)]
     assert len(dep_warnings) == 1
     assert "is_float" in str(dep_warnings[0].message)
@@ -190,11 +190,11 @@ def test_geomedian_with_mads_positional_nodata_after_is_float():
     assert result["b0"].attrs["nodata"] == -1
 
 
-def test_geomedian_with_mads_no_warning_by_default():
+def test_no_warning_by_default():
     ds = _ds(np.int16)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        result = geomedian_with_mads(ds, work_chunks=(2, 2)).compute()
+        result = geomedian_mads(ds, work_chunks=(2, 2)).compute()
     assert result["b0"].attrs["nodata"] == -999
 
 
@@ -213,7 +213,7 @@ def test_geomedian_with_mads_warns_once_on_mismatch():
 def test_numpy_nodata_none_uses_default(dtype, nodata):
     arr = np.ones((2, 2, 2, 3), dtype=dtype)
     arr[0, 0] = nodata
-    gm, _ = geomedian(arr, nodata=None)
+    gm, _ = geomedian_mads_numpy(arr, nodata=None)
     assert (gm[0, 0] == nodata).all()
     assert (gm[1, 1] == 1).all()
 
@@ -221,16 +221,16 @@ def test_numpy_nodata_none_uses_default(dtype, nodata):
 def test_numpy_float32_warns_on_non_nan_nodata():
     arr = np.ones((2, 2, 2, 3), dtype=np.float32)
     with pytest.warns(UserWarning, match="float32"):
-        geomedian(arr, nodata=-999)
+        geomedian_mads_numpy(arr, nodata=-999)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        geomedian(arr, nodata=np.nan)
-        geomedian(arr, nodata=None)
+        geomedian_mads_numpy(arr, nodata=np.nan)
+        geomedian_mads_numpy(arr, nodata=None)
 
 
 def test_numpy_int16_accepts_float_nodata():
     arr = np.ones((2, 2, 2, 3), dtype=np.int16)
     arr[0, 0] = -999
-    gm, _ = geomedian(arr, nodata=-999.0)
+    gm, _ = geomedian_mads_numpy(arr, nodata=-999.0)
     assert (gm[0, 0] == -999).all()
     assert (gm[1, 1] == 1).all()

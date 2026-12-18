@@ -3,7 +3,7 @@ from functools import partial
 import numpy as np
 import pytest
 
-from datacube_compute import geomedian
+from datacube_compute import geomedian_mads_numpy
 
 
 def _np_geomedian_with_mads(arr, maxiters=1000, eps=1e-5):
@@ -58,9 +58,9 @@ def arr():
     return xx
 
 
-MAXITERS = 1000
+MAX_ITERATIONS = 1000
 EPS = 1e-5
-run = partial(geomedian, maxiters=MAXITERS, eps=EPS, num_threads=1)
+run = partial(geomedian_mads_numpy, maxiters=MAX_ITERATIONS, eps=EPS, num_threads=1)
 
 
 def test_benchmark(benchmark, arr):
@@ -74,7 +74,7 @@ def test_benchmark_parallel(benchmark, arr):
 def test_accuracy(arr):
     sub = arr[:10, :10]
     gm_rust, mads_rust = run(sub)
-    gm_ref, mads_ref = _np_geomedian_with_mads(sub, maxiters=MAXITERS, eps=EPS)
+    gm_ref, mads_ref = _np_geomedian_with_mads(sub, maxiters=MAX_ITERATIONS, eps=EPS)
     tolerance_geomedian = 1e-5  # 0.001%
     np.testing.assert_allclose(
         gm_rust, gm_ref, rtol=tolerance_geomedian, atol=tolerance_geomedian
@@ -157,7 +157,7 @@ def test_coinciding_observations():
         np.array([0.1, 0.1, 0.9], dtype=np.float32)[None, None, None, :],
         (1, 1, 3, 3),
     ).copy()
-    gm_f32, _ = geomedian(arr_f32, maxiters=1000, eps=1e-6)
+    gm_f32, _ = geomedian_mads_numpy(arr_f32, maxiters=1000, eps=1e-6)
     np.testing.assert_allclose(gm_f32[0, 0, :], [0.1, 0.1, 0.1], rtol=1e-6, atol=1e-6)
 
     # Case 1b: repeated majority in uint16 ([100, 100, 9000] -> 100)
@@ -165,7 +165,7 @@ def test_coinciding_observations():
         np.array([100, 100, 9000], dtype=np.uint16)[None, None, None, :],
         (1, 1, 3, 3),
     ).copy()
-    gm_u16, _ = geomedian(
+    gm_u16, _ = geomedian_mads_numpy(
         arr_u16, maxiters=1000, eps=1e-6, nodata=0, scale=1.0 / 10_000.0
     )
     assert (gm_u16[0, 0, :] == 100).all()
@@ -175,5 +175,5 @@ def test_coinciding_observations():
         np.array([0.0, 0.1, 0.1, 0.4, 1.4], dtype=np.float32)[None, None, None, :],
         (1, 1, 3, 5),
     ).copy()
-    gm_hit, _ = geomedian(arr_mean_hit, maxiters=1000, eps=1e-6)
+    gm_hit, _ = geomedian_mads_numpy(arr_mean_hit, maxiters=1000, eps=1e-6)
     np.testing.assert_allclose(gm_hit[0, 0, :], [0.1, 0.1, 0.1], rtol=1e-5, atol=1e-5)

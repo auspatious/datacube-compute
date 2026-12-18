@@ -24,9 +24,7 @@ _DEFAULT_NODATA = {
 }
 
 
-# TODO: Rename. geomedian also does MADs.
-# geomedian_with_mads is similar but for xarray/dask
-def geomedian(
+def geomedian_mads_numpy(
     in_array: np.ndarray,
     *,  # All following arguments must be specified as keyword arguments
     maxiters: int = 1000,
@@ -35,6 +33,7 @@ def geomedian(
     scale: float = 1.0,
     offset: float = 0.0,
     nodata: float | None = None,
+    # with_mads: bool = True, # TODO: Rust needs updating for this
 ) -> tuple[np.ndarray, np.ndarray]:
     """Compute the geomedian of a 4D array (y, x, band, time).
 
@@ -268,8 +267,9 @@ def _geomedian_block(
     return xr.Dataset(data_vars, coords=coords, attrs=result_attrs)
 
 
-def geomedian_with_mads(
-    src: xr.Dataset | xr.DataArray,
+def geomedian_mads(
+    src: xr.Dataset,
+    *,  # All following arguments must be specified as keyword arguments
     scale: float = 1.0,
     offset: float = 0.0,
     eps: float | None = None,
@@ -278,11 +278,14 @@ def geomedian_with_mads(
     work_chunks: tuple[int, int] = (100, 100),
     is_float: bool | None = None,  # TODO(2027-12): remove deprecated is_float parameter
     nodata: float | None = None,
+    # with_mads: bool = True, # TODO: Rust needs updating for this
+    # with_mads (bool, optional): Whether to compute the median absolute
+    #   deviations (MADs) along with the geomedian. Default is True.
 ) -> xr.Dataset:
-    """Compute Geomedian on Dask backed Dataset.
+    """Compute the geometric median on an Dask-backed xarray dataset.
 
     Args:
-        src (xr.Dataset or xr.DataArray): Input data, bands can be either float or
+        src (xr.Dataset): Input data, bands can be either float or
             integer with nodata values to indicate gaps in data.
         scale (float, optional): Only used when input contains integer values.
             Geomedian will run on scaled values `scale*X+offset`. Only affects
@@ -305,10 +308,13 @@ def geomedian_with_mads(
             For float32 inputs, nodata is always NaN.
 
     Returns:
-        xr.Dataset: Geomedian and associated statistics as a Dataset.
+        xr.Dataset: Geometric median, MADs and associated statistics as a Dataset.
+
+    Raises:
+        TypeError: If input dtype is not supported.
 
     """
-    _warn_deprecated_is_float(is_float, stacklevel=3)
+    _warn_deprecated_is_float(is_float)
 
     ny, nx = work_chunks
 
@@ -337,4 +343,42 @@ def geomedian_with_mads(
             "num_threads": num_threads,
             "dim": dim,
         },
+    )
+
+
+# TODO(2027-12): remove deprecated geomedian_with_mads function
+def geomedian_with_mads(
+    src: xr.Dataset,
+    scale: float = 1.0,
+    offset: float = 0.0,
+    eps: float | None = None,
+    maxiters: int = 1000,
+    num_threads: int = 1,
+    work_chunks: tuple[int, int] = (100, 100),
+    is_float: bool | None = None,  # TODO(2027-12): remove deprecated is_float parameter
+    nodata: float | None = None,
+) -> xr.Dataset:
+    """DEPRECATED: use geomedian_mads instead.
+
+    Note:
+        This function is deprecated and will be removed in a future release.
+
+    """
+    warnings.warn(
+        "The 'geomedian_with_mads' function is deprecated and will be removed in a"
+        " future release. It calls geomedian_mads which replaces it.",
+        DeprecationWarning,
+        stacklevel=3,
+    )
+    return geomedian_mads(
+        src,
+        # with_mads=True,
+        scale=scale,
+        offset=offset,
+        eps=eps,
+        maxiters=maxiters,
+        num_threads=num_threads,
+        work_chunks=work_chunks,
+        is_float=is_float,
+        nodata=nodata,
     )
