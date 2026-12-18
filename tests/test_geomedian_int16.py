@@ -3,11 +3,16 @@ from functools import partial
 import numpy as np
 import pytest
 
-from datacube_compute import geomedian
+from datacube_compute import geomedian_mads_numpy
 
 NODATA = -999
 run = partial(
-    geomedian, maxiters=1000, eps=1e-5, num_threads=1, nodata=NODATA, scale=1 / 10_000
+    geomedian_mads_numpy,
+    maxiters=1000,
+    eps=1e-5,
+    num_threads=1,
+    nodata=NODATA,
+    scale=1 / 10_000,
 )
 
 

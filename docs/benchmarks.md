@@ -68,6 +68,8 @@ Tested on the Fiji Sentinel-2 L2A 12-band `uint16` stack (71 timesteps, ~22–25
 | `test_benchmark_fiji_contiguous` | 1 | 36.06 | 28.27 | **1.28x** |
 | `test_benchmark_fiji_contiguous_parallel` | 4 | 12.35 | 8.28 | **1.49x** |
 
+`geomedian_block_processor` has been removed. The two `fiji_block_processor` benchmarks keep their names, but now time `_geomedian_block`, the per-chunk function that `geomedian_with_mads` runs on each Dask chunk. It skips the nodata resolution and dtype checks, which now run once per Dataset, but these take about 50 µs, so results remain comparable with the numbers above.
+
 ### `1001x1001` full Fiji stack & memory impact
 
 In `0.2.0`, `geomedian_block_processor` passes per-band `(time, y, x)` views straight into Rust in 64-pixel cache-line tiles (`_geomedian_bands`) instead of copying into `input.to_array().transpose("y", "x", "band", "time")` and allocating a temporary `count_good` array. This eliminates **~7.5 GB** of temporary allocations per active `1600x1600x10x100` chunk.

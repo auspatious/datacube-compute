@@ -4,7 +4,8 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from datacube_compute import geomedian, geomedian_block_processor
+from datacube_compute import geomedian_mads_numpy
+from datacube_compute.geomad import _geomedian_block
 
 FIJI_ZARR_PATH = Path(__file__).parent / "data" / "fiji_s2_128x128.zarr"
 
@@ -66,16 +67,16 @@ def realistic_u16():
 
 
 def test_benchmark_large_f32(benchmark, large_f32):
-    benchmark(geomedian, large_f32, maxiters=1000, eps=1e-5, num_threads=1)
+    benchmark(geomedian_mads_numpy, large_f32, maxiters=1000, eps=1e-5, num_threads=1)
 
 
 def test_benchmark_large_f32_parallel(benchmark, large_f32):
-    benchmark(geomedian, large_f32, maxiters=1000, eps=1e-5, num_threads=4)
+    benchmark(geomedian_mads_numpy, large_f32, maxiters=1000, eps=1e-5, num_threads=4)
 
 
 def test_benchmark_large_u16(benchmark, large_u16):
     benchmark(
-        geomedian,
+        geomedian_mads_numpy,
         large_u16,
         maxiters=1000,
         eps=1e-5,
@@ -87,7 +88,7 @@ def test_benchmark_large_u16(benchmark, large_u16):
 
 def test_benchmark_large_u16_parallel(benchmark, large_u16):
     benchmark(
-        geomedian,
+        geomedian_mads_numpy,
         large_u16,
         maxiters=1000,
         eps=1e-5,
@@ -98,16 +99,20 @@ def test_benchmark_large_u16_parallel(benchmark, large_u16):
 
 
 def test_benchmark_realistic_f32(benchmark, realistic_f32):
-    benchmark(geomedian, realistic_f32, maxiters=1000, eps=1e-5, num_threads=1)
+    benchmark(
+        geomedian_mads_numpy, realistic_f32, maxiters=1000, eps=1e-5, num_threads=1
+    )
 
 
 def test_benchmark_realistic_f32_parallel(benchmark, realistic_f32):
-    benchmark(geomedian, realistic_f32, maxiters=1000, eps=1e-5, num_threads=4)
+    benchmark(
+        geomedian_mads_numpy, realistic_f32, maxiters=1000, eps=1e-5, num_threads=4
+    )
 
 
 def test_benchmark_realistic_u16(benchmark, realistic_u16):
     benchmark(
-        geomedian,
+        geomedian_mads_numpy,
         realistic_u16,
         maxiters=1000,
         eps=1e-5,
@@ -119,7 +124,7 @@ def test_benchmark_realistic_u16(benchmark, realistic_u16):
 
 def test_benchmark_realistic_u16_parallel(benchmark, realistic_u16):
     benchmark(
-        geomedian,
+        geomedian_mads_numpy,
         realistic_u16,
         maxiters=1000,
         eps=1e-5,
@@ -146,7 +151,7 @@ def fiji_arr(fiji_ds):
 
 def test_benchmark_fiji_block_processor(benchmark, fiji_ds):
     benchmark(
-        geomedian_block_processor,
+        _geomedian_block,
         fiji_ds,
         nodata=0,
         scale=0.0001,
@@ -154,12 +159,13 @@ def test_benchmark_fiji_block_processor(benchmark, fiji_ds):
         eps=1e-4,
         maxiters=100,
         num_threads=1,
+        dim="time",
     )
 
 
 def test_benchmark_fiji_block_processor_parallel(benchmark, fiji_ds):
     benchmark(
-        geomedian_block_processor,
+        _geomedian_block,
         fiji_ds,
         nodata=0,
         scale=0.0001,
@@ -167,12 +173,13 @@ def test_benchmark_fiji_block_processor_parallel(benchmark, fiji_ds):
         eps=1e-4,
         maxiters=100,
         num_threads=4,
+        dim="time",
     )
 
 
 def test_benchmark_fiji_contiguous(benchmark, fiji_arr):
     benchmark(
-        geomedian,
+        geomedian_mads_numpy,
         fiji_arr,
         nodata=0,
         scale=0.0001,
@@ -185,7 +192,7 @@ def test_benchmark_fiji_contiguous(benchmark, fiji_arr):
 
 def test_benchmark_fiji_contiguous_parallel(benchmark, fiji_arr):
     benchmark(
-        geomedian,
+        geomedian_mads_numpy,
         fiji_arr,
         nodata=0,
         scale=0.0001,
@@ -205,8 +212,8 @@ def test_fiji_block_processor_matches_geomedian(fiji_ds, fiji_arr):
         "maxiters": 100,
         "num_threads": 4,
     }
-    res_ds = geomedian_block_processor(fiji_ds, **kw)
-    gm, mads = geomedian(fiji_arr, **kw)
+    res_ds = _geomedian_block(fiji_ds, **kw, dim="time")
+    gm, mads = geomedian_mads_numpy(fiji_arr, **kw)
 
     for i, name in enumerate(fiji_ds.data_vars):
         np.testing.assert_array_equal(res_ds[name].data, gm[:, :, i])
